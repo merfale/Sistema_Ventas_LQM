@@ -1,0 +1,20 @@
+# Dependencias de Node.js
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Archivos de entorno y credenciales
+.env
+.env.local
+
+# Archivos de compilación de Java (para cuando Stiben trabaje en el back)
+target/
+.gradle/
+build/
+
+# Archivos del editor / IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
