@@ -1,0 +1,96 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panel - Panadería Miguelito</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<div class="layout">
+
+    <!-- Sidebar: menú lateral -->
+    <aside class="sidebar">
+        <div class="logo">
+            🥖 Miguelito
+        </div>
+
+        <p class="menu-titulo">MENÚ PRINCIPAL</p>
+
+        <nav>
+            <a href="#inicio" class="activo">🏠 Inicio</a>
+            <a href="#productos">🍞 Productos</a>
+            <a href="#ventas">🛒 Ventas</a>
+            <a href="#clientes">👥 Clientes</a>
+            <a href="#inventario">📦 Inventario</a>
+            <a href="#reportes">📊 Reportes</a>
+            <a href="#configuracion">⚙️ Configuración</a>
+        </nav>
+
+        <div class="sidebar-pie">
+            Sistema de gestión
+        </div>
+    </aside>
+
+    <!-- Contenido del panel -->
+    <div class="contenido">
+
+        <!-- Header: barra superior -->
+        <header class="header">
+            <div>
+                <h2>Panel de administración</h2>
+                <p>Panadería Miguelito</p>
+            </div>
+
+            <div class="usuario">
+                <span>🔔</span>
+                <div class="avatar">A</div>
+                <div>
+                    <strong>Administrador</strong>
+                    <small>Usuario del sistema</small>
+                </div>
+            </div>
+        </header>
+
+        <!-- Área principal -->
+        <main class="principal" id="inicio">
+            <h1>¡Bienvenido a Miguelito!</h1>
+            <p>Administra tu panadería desde un solo lugar.</p>
+
+            <section class="tarjetas">
+                <article class="tarjeta">
+                    <span>🍞</span>
+                    <h3>Productos</h3>
+                    <p>Gestiona los productos.</p>
+                </article>
+
+                <article class="tarjeta">
+                    <span>🛒</span>
+                    <h3>Ventas</h3>
+                    <p>Consulta las ventas.</p>
+                </article>
+
+                <article class="tarjeta">
+                    <span>📦</span>
+                    <h3>Inventario</h3>
+                    <p>Controla las existencias.</p>
+                </article>
+            </section>
+
+            <section class="bienvenida">
+                <h2>Panel principal</h2>
+                <p>
+                    Este espacio estará disponible para mostrar
+                    información de la panadería.
+                </p>
+            </section>
+        </main>
+
+    </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>
