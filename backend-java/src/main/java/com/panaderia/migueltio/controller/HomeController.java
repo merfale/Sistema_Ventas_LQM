@@ -1,0 +1,25 @@
+package com.panaderia.migueltio.controller;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class HomeController {
+
+    @GetMapping("/")
+    public Map<String, Object> home() {
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("aplicacion", "Panadería Miguelito - Backend Spring Boot");
+        response.put("estado", "ONLINE");
+        response.put("baseDeDatos", "PostgreSQL (159.195.235.224:5461/panaderia-miguelito-db)");
+        
+        Map<String, String> endpoints = new LinkedHashMap<>();
+        endpoints.put("Listar Categorías", "/api/categorias");
+        endpoints.put("Listar Productos", "/api/productos");
+        response.put("endpointsDisponibles", endpoints);
+
+        return response;
+    }
+}
