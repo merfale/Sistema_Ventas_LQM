@@ -186,3 +186,218 @@ formProducto.addEventListener('submit', async (e) => {
         console.error(error);
     }
 });
+
+// ==========================================
+// 4. LÓGICA DE PUNTO DE VENTA (POS) - PM-68 a PM-71
+// ==========================================
+
+// Variables del carrito en memoria (PM-70)
+let carritoPOS = [];
+let productosCatalogoPOS = [];
+
+// Elementos del DOM
+const seccionInicio = document.getElementById('inicio');
+const seccionProductos = document.querySelector('.productos');
+const seccionVentas = document.getElementById('seccionVentas');
+
+const posTablaCatalogo = document.getElementById('posTablaCatalogo');
+const posTablaCarrito = document.getElementById('posTablaCarrito');
+const posBuscador = document.getElementById('posBuscador');
+const posTotalPagar = document.getElementById('posTotalPagar');
+const btnPagarPOS = document.getElementById('btnPagarPOS');
+
+// NAVEGACIÓN ENTRE PESTAÑAS (Moverse de Productos a Ventas)
+document.querySelectorAll('.sidebar nav a').forEach(enlace => {
+    enlace.addEventListener('click', (e) => {
+        const destino = enlace.getAttribute('href');
+        
+        // Ocultar todas las secciones
+        seccionInicio.style.display = 'none';
+        seccionProductos.style.display = 'none';
+        seccionVentas.style.display = 'none';
+
+        if (destino === '#ventas') {
+            seccionVentas.style.display = 'block';
+            inicializarPOS(); // Cargar productos al entrar a la caja
+        } else if (destino === '#productos') {
+            seccionProductos.style.display = 'block';
+        } else {
+            seccionInicio.style.display = 'block';
+        }
+    });
+});
+
+// Cargar catálogo para la caja
+async function inicializarPOS() {
+    try {
+        const respuesta = await fetch('/api/productos');
+        if (!respuesta.ok) throw new Error('Error al cargar catálogo');
+        
+        const datos = await respuesta.json();
+        productosCatalogoPOS = Array.isArray(datos) ? datos : (datos.productos || []);
+        
+        renderizarCatalogoPOS(productosCatalogoPOS);
+    } catch (error) {
+        console.error('Error POS:', error);
+    }
+}
+
+// Renderizar tabla de productos disponibles
+function renderizarCatalogoPOS(lista) {
+    posTablaCatalogo.innerHTML = '';
+    
+    lista.forEach(p => {
+        const fila = document.createElement('tr');
+        
+        const stockActual = p.stock_actual ?? p.stock ?? 0;
+        const estaAgotado = stockActual <= 0;
+
+        fila.innerHTML = `
+            <td>${p.nombre}</td>
+            <td>S/ ${(p.precio || 0).toFixed(2)}</td>
+            <td><strong style="color: ${estaAgotado ? 'red' : 'green'}">${stockActual}</strong></td>
+            <td>
+                <button class="btn-primario" ${estaAgotado ? 'disabled' : ''} style="padding: 4px 8px;">
+                    ${estaAgotado ? 'Agotado' : '+ Agregar'}
+                </button>
+            </td>
+        `;
+
+        const btnAgregar = fila.querySelector('button');
+        if (!estaAgotado) {
+            btnAgregar.addEventListener('click', () => agregarAlCarritoPOS(p));
+        }
+
+        posTablaCatalogo.appendChild(fila);
+    });
+}
+
+// Filtrar catálogo con el buscador
+posBuscador.addEventListener('input', (e) => {
+    const texto = e.target.value.toLowerCase();
+    const filtrados = productosCatalogoPOS.filter(p => 
+        (p.nombre && p.nombre.toLowerCase().includes(texto)) ||
+        (p.codigo && p.codigo.toLowerCase().includes(texto))
+    );
+    renderizarCatalogoPOS(filtrados);
+});
+
+// PM-70: Lógica del Carrito en Memoria
+function agregarAlCarritoPOS(producto) {
+    const itemExistente = carritoPOS.find(item => item.id === producto.id);
+    const stockDisponible = producto.stock_actual ?? producto.stock ?? 0;
+
+    if (itemExistente) {
+        if (itemExistente.cantidad + 1 > stockDisponible) {
+            alert(`No hay suficiente stock. Límite disponible: ${stockDisponible}`);
+            return;
+        }
+        itemExistente.cantidad += 1;
+    } else {
+        carritoPOS.push({
+            id: producto.id,
+            nombre: producto.nombre,
+            precio: producto.precio,
+            cantidad: 1,
+            stockMax: stockDisponible
+        });
+    }
+
+    renderizarCarritoPOS();
+}
+
+function renderizarCarritoPOS() {
+    posTablaCarrito.innerHTML = '';
+    let total = 0;
+
+    carritoPOS.forEach((item, index) => {
+        const subtotal = item.precio * item.cantidad;
+        total += subtotal;
+
+        const fila = document.createElement('tr');
+        fila.innerHTML = `
+            <td>${item.nombre}</td>
+            <td>
+                <button class="btn-menos" style="padding: 2px 6px;">-</button>
+                <span style="margin: 0 5px;">${item.cantidad}</span>
+                <button class="btn-mas" style="padding: 2px 6px;">+</button>
+            </td>
+            <td>S/ ${subtotal.toFixed(2)}</td>
+            <td><button class="btn-eliminar" style="color: red; border: none; background: none; cursor: pointer;">❌</button></td>
+        `;
+
+        // Evento restar
+        fila.querySelector('.btn-menos').addEventListener('click', () => {
+            if (item.cantidad > 1) {
+                item.cantidad--;
+            } else {
+                carritoPOS.splice(index, 1);
+            }
+            renderizarCarritoPOS();
+        });
+
+        // Evento sumar
+        fila.querySelector('.btn-mas').addEventListener('click', () => {
+            if (item.cantidad + 1 > item.stockMax) {
+                alert(`Stock máximo alcanzado (${item.stockMax})`);
+                return;
+            }
+            item.cantidad++;
+            renderizarCarritoPOS();
+        });
+
+        // Evento eliminar
+        fila.querySelector('.btn-eliminar').addEventListener('click', () => {
+            carritoPOS.splice(index, 1);
+            renderizarCarritoPOS();
+        });
+
+        posTablaCarrito.appendChild(fila);
+    });
+
+    posTotalPagar.textContent = `S/ ${total.toFixed(2)}`;
+}
+
+// PM-71: Conectar el botón Pagar al POST de Ventas
+btnPagarPOS.addEventListener('click', async () => {
+    if (carritoPOS.length === 0) {
+        alert('Agrega al menos un producto al carrito para realizar la venta.');
+        return;
+    }
+
+    const payload = {
+        fecha: new Date().toISOString(),
+        detalles: carritoPOS.map(item => ({
+            productoId: item.id,
+            cantidad: item.cantidad,
+            precioUnitario: item.precio
+        }))
+    };
+
+    try {
+        const respuesta = await fetch('/api/ventas', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        });
+
+        if (!respuesta.ok) {
+            const errorData = await respuesta.json().catch(() => ({}));
+            throw new Error(errorData.mensaje || errorData.message || 'Error al procesar la venta. Verifique el stock.');
+        }
+
+        const ventaRealizada = await respuesta.json();
+        alert('✅ ¡Venta registrada exitosamente!');
+
+        // Limpiar carrito y recargar catálogo de productos
+        carritoPOS = [];
+        renderizarCarritoPOS();
+        inicializarPOS();
+
+    } catch (error) {
+        alert(`❌ ${error.message}`);
+        console.error('Error al procesar la venta:', error);
+    }
+});

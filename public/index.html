@@ -1,173 +1,239 @@
-
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Panel - Panadería Miguelito</title>
     <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
 
-<div class="layout">
+    <div class="layout">
 
-    <!-- Sidebar: menú lateral -->
-    <aside class="sidebar">
-        <div class="logo">
-            🥖 Miguelito
-        </div>
-
-        <p class="menu-titulo">MENÚ PRINCIPAL</p>
-
-        <nav>
-            <a href="#inicio" class="activo">🏠 Inicio</a>
-            <a href="#productos">🍞 Productos</a>
-            <a href="#ventas">🛒 Ventas</a>
-            <a href="#clientes">👥 Clientes</a>
-            <a href="#inventario">📦 Inventario</a>
-            <a href="#reportes">📊 Reportes</a>
-            <a href="#configuracion">⚙️ Configuración</a>
-        </nav>
-
-        <div class="sidebar-pie">
-            Sistema de gestión
-        </div>
-    </aside>
-
-    <!-- Contenido del panel -->
-    <div class="contenido">
-
-        <!-- Header: barra superior -->
-        <header class="header">
-            <div>
-                <h2>Panel de administración</h2>
-                <p>Panadería Miguelito</p>
+        <!-- Sidebar: menú lateral -->
+        <aside class="sidebar">
+            <div class="logo">
+                🥖 Miguelito
             </div>
 
-            <div class="usuario">
-                <span>🔔</span>
-                <div class="avatar">A</div>
+            <p class="menu-titulo">MENÚ PRINCIPAL</p>
+
+            <nav>
+                <a href="#inicio" class="activo">🏠 Inicio</a>
+                <a href="#productos">🍞 Productos</a>
+                <a href="#ventas">🛒 Ventas</a>
+                <a href="#clientes">👥 Clientes</a>
+                <a href="#inventario">📦 Inventario</a>
+                <a href="#reportes">📊 Reportes</a>
+                <a href="#configuracion">⚙️ Configuración</a>
+            </nav>
+
+            <div class="sidebar-pie">
+                Sistema de gestión
+            </div>
+        </aside>
+
+        <!-- Contenido del panel -->
+        <div class="contenido">
+
+            <!-- Header: barra superior -->
+            <header class="header">
                 <div>
-                    <strong>Administrador</strong>
-                    <small>Usuario del sistema</small>
+                    <h2>Panel de administración</h2>
+                    <p>Panadería Miguelito</p>
                 </div>
-            </div>
-        </header>
 
-        <!-- Área principal -->
-        <main class="principal" id="inicio">
-            <h1>¡Bienvenido a Miguelito!</h1>
-            <p>Administra tu panadería desde un solo lugar.</p>
-
-            <section class="tarjetas">
-                <article class="tarjeta">
-                    <span>🍞</span>
-                    <h3>Productos</h3>
-                    <p>Gestiona los productos.</p>
-                </article>
-
-                <article class="tarjeta">
-                    <span>🛒</span>
-                    <h3>Ventas</h3>
-                    <p>Consulta las ventas.</p>
-                </article>
-
-                <article class="tarjeta">
-                    <span>📦</span>
-                    <h3>Inventario</h3>
-                    <p>Controla las existencias.</p>
-                </article>
-            </section>
-
-            <section class="bienvenida">
-                <h2>Panel principal</h2>
-                <p>
-                    Este espacio estará disponible para mostrar
-                    información de la panadería.
-                </p>
-            </section>
-
-
-
-
-
-            <section class="productos">
-                <div class="productos-titulo">
+                <div class="usuario">
+                    <span>🔔</span>
+                    <div class="avatar">A</div>
                     <div>
-                        <h2>Productos</h2>
-                        <p>Lista de productos de la panadería</p>
+                        <strong>Administrador</strong>
+                        <small>Usuario del sistema</small>
                     </div>
-                    <button id="btnActualizar">Actualizar</button>
-                    <button id="btnNuevo" class="btn-primario">Nuevo Producto</button>
+                </div>
+            </header>
+
+            <!-- Área principal -->
+            <main class="principal" id="inicio">
+                <h1>¡Bienvenido a Miguelito!</h1>
+                <p>Administra tu panadería desde un solo lugar.</p>
+
+                <section class="tarjetas">
+                    <article class="tarjeta">
+                        <span>🍞</span>
+                        <h3>Productos</h3>
+                        <p>Gestiona los productos.</p>
+                    </article>
+
+                    <article class="tarjeta">
+                        <span>🛒</span>
+                        <h3>Ventas</h3>
+                        <p>Consulta las ventas.</p>
+                    </article>
+
+                    <article class="tarjeta">
+                        <span>📦</span>
+                        <h3>Inventario</h3>
+                        <p>Controla las existencias.</p>
+                    </article>
+                </section>
+
+                <section class="bienvenida">
+                    <h2>Panel principal</h2>
+                    <p>
+                        Este espacio estará disponible para mostrar
+                        información de la panadería.
+                    </p>
+                </section>
+
+
+
+
+
+                <section class="productos">
+                    <div class="productos-titulo">
+                        <div>
+                            <h2>Productos</h2>
+                            <p>Lista de productos de la panadería</p>
+                        </div>
+                        <button id="btnActualizar">Actualizar</button>
+                        <button id="btnNuevo" class="btn-primario">Nuevo Producto</button>
+                    </div>
+
+                    <p id="mensaje">Cargando productos...</p>
+
+                    <div class="tabla-contenedor">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>Código</th>
+                                    <th>Nombre</th>
+                                    <th>Precio</th>
+                                    <th>Stock</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaProductos">
+                                <!-- JavaScript agregará los productos aquí -->
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+
+
+                <!-- SECCIÓN PUNTO DE VENTA (POS) - PM-69 -->
+                <section id="seccionVentas" class="pos-seccion" style="display: none;">
+                    <div class="pos-header">
+                        <h2>🛒 Caja / Punto de Venta</h2>
+                        <p>Realiza ventas y descuenta stock en tiempo real</p>
+                    </div>
+
+                    <div class="pos-layout">
+                        <!-- Lado Izquierdo: Buscador y Lista de Productos -->
+                        <div class="pos-catalogo">
+                            <h3>Buscador de Productos</h3>
+                            <input type="text" id="posBuscador" class="pos-input-buscar"
+                                placeholder="Buscar por código o nombre...">
+
+                            <div class="tabla-contenedor pos-tabla-scroll">
+                                <table>
+                                    <thead>
+                                        <tr>
+                                            <th>Prod.</th>
+                                            <th>Precio</th>
+                                            <th>Stock</th>
+                                            <th>Acción</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="posTablaCatalogo">
+                                        <!-- Se llena dinámicamente con JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+
+                        <!-- Lado Derecho: Carrito y Totales (PM-70) -->
+                        <div class="pos-carrito">
+                            <div class="pos-carrito-contenido">
+                                <h3>Ítems de la Venta</h3>
+                                <div class="tabla-contenedor pos-tabla-carrito-scroll">
+                                    <table>
+                                        <thead>
+                                            <tr>
+                                                <th>Item</th>
+                                                <th>Cant.</th>
+                                                <th>Subtotal</th>
+                                                <th></th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="posTablaCarrito">
+                                            <!-- Se llena dinámicamente con JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Resumen de Totales y Botón Pagar (PM-71) -->
+                            <div class="pos-resumen-footer">
+                                <div class="pos-total-box">
+                                    <span>TOTAL:</span>
+                                    <span id="posTotalPagar">S/ 0.00</span>
+                                </div>
+                                <button id="btnPagarPOS" class="btn-primario btn-pagar">
+                                    💳 Pagar y Confirmar Venta
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+
+            </main>
+
+        </div>
+    </div>
+
+
+
+    <!-- 3. EL MODAL OCULTO -->
+    <div id="modalProducto" class="modal">
+        <div class="modal-contenido">
+            <span class="cerrar" id="btnCerrarModal">&times;</span>
+            <h2 id="modalTitulo">Nuevo Producto</h2>
+
+            <form id="formProducto">
+                <!-- ID oculto para saber si editamos o creamos -->
+                <input type="hidden" id="productoId">
+
+                <div class="campo">
+                    <label>Código:</label>
+                    <input type="text" id="productoCodigo" required>
+                </div>
+                <div class="campo">
+                    <label>Nombre:</label>
+                    <input type="text" id="productoNombre" required>
+                </div>
+                <div class="campo">
+                    <label>Precio:</label>
+                    <input type="number" id="productoPrecio" step="0.01" required>
+                </div>
+                <div class="campo">
+                    <label>Stock:</label>
+                    <input type="number" id="productoStock" required>
                 </div>
 
-                <p id="mensaje">Cargando productos...</p>
-
-                <div class="tabla-contenedor">
-                    <table>
-                        <thead>
-                        <tr>
-                            <th>Código</th>
-                            <th>Nombre</th>
-                            <th>Precio</th>
-                            <th>Stock</th>
-                            <th>Acciones</th>
-                        </tr>
-                        </thead>
-                        <tbody id="tablaProductos">
-                        <!-- JavaScript agregará los productos aquí -->
-                        </tbody>
-                    </table>
-                </div>
-            </section>
-
-
-
-
-
-        </main>
-
+                <button type="submit" class="btn-primario btn-guardar">Guardar</button>
+            </form>
+        </div>
     </div>
-</div>
-
-
-
-<!-- 3. EL MODAL OCULTO -->
-<div id="modalProducto" class="modal">
-    <div class="modal-contenido">
-        <span class="cerrar" id="btnCerrarModal">&times;</span>
-        <h2 id="modalTitulo">Nuevo Producto</h2>
-
-        <form id="formProducto">
-            <!-- ID oculto para saber si editamos o creamos -->
-            <input type="hidden" id="productoId">
-
-            <div class="campo">
-                <label>Código:</label>
-                <input type="text" id="productoCodigo" required>
-            </div>
-            <div class="campo">
-                <label>Nombre:</label>
-                <input type="text" id="productoNombre" required>
-            </div>
-            <div class="campo">
-                <label>Precio:</label>
-                <input type="number" id="productoPrecio" step="0.01" required>
-            </div>
-            <div class="campo">
-                <label>Stock:</label>
-                <input type="number" id="productoStock" required>
-            </div>
-
-            <button type="submit" class="btn-primario btn-guardar">Guardar</button>
-        </form>
-    </div>
-</div>
 
 
 
 
 
-<script src="script.js"></script>
+    <script src="script.js"></script>
 </body>
+
 </html>
