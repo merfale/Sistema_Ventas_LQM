@@ -4,6 +4,8 @@ import com.panaderia.migueltio.entity.Producto;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import org.springframework.stereotype.Repository;
 
 /**
@@ -31,4 +33,11 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
      * Encuentra productos con stock actual mayor al valor especificado.
      */
     List<Producto> findByStockActualGreaterThan(Integer stock);
+
+    /**
+     * Lee únicamente el stock_actual de un producto (sin cargar la entidad completa).
+     * Retorna vacío si el producto no existe.
+     */
+    @Query("SELECT p.stockActual FROM Producto p WHERE p.id = :id")
+    Optional<Integer> findStockActualById(@Param("id") Long id);
 }

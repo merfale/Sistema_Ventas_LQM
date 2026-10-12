@@ -126,4 +126,28 @@ class VentaServiceTest {
         Producto panSinModificar = productoRepository.findById(productoPan.getId()).orElseThrow();
         assertThat(panSinModificar.getStockActual()).isEqualTo(20);
     }
+
+    @Test
+    @DisplayName("Stock: cantidades repetidas del mismo producto se acumulan y se rechazan con 400 si superan el stock")
+    void testStockInsuficienteConProductoRepetido() {
+        long ventasAntes = ventaRepository.count();
+
+        // Hay 20 panes: 15 + 10 = 25 solicitados en total, aunque cada ítem por separado sí alcanza
+        VentaRequestDTO request = VentaRequestDTO.builder()
+                .cliente("Cliente Repetido")
+                .detalles(List.of(
+                        VentaDetalleRequestDTO.builder().productoId(productoPan.getId()).cantidad(15).build(),
+                        VentaDetalleRequestDTO.builder().productoId(productoPan.getId()).cantidad(10).build()
+                ))
+                .build();
+
+        assertThatThrownBy(() -> ventaService.registrarVenta(request))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode().value()).isEqualTo(400);
+                    assertThat(ex.getReason()).contains("Stock insuficiente", "Pan Ciabatta", "Disponible: 20", "Solicitado: 25");
+                });
+
+        assertThat(ventaRepository.count()).isEqualTo(ventasAntes);
+        assertThat(productoRepository.findById(productoPan.getId()).orElseThrow().getStockActual()).isEqualTo(20);
+    }
 }

@@ -14,7 +14,9 @@ import java.time.Instant;
 import java.time.LocalDateTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -46,6 +48,9 @@ public class VentaService {
         if (request.getDetalles() == null || request.getDetalles().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La venta debe contener al menos un detalle");
         }
+
+        // Validación de stock previa: no se modifica nada hasta confirmar que hay inventario para todos los ítems
+        validarStockDisponible(request.getDetalles());
 
         LocalDateTime fechaVenta = parseFecha(request.getFecha());
         String cliente = (request.getCliente() != null && !request.getCliente().isBlank())
@@ -100,6 +105,35 @@ public class VentaService {
         Venta ventaGuardada = ventaRepository.save(venta);
 
         return mapearADTO(ventaGuardada);
+    }
+
+    /**
+     * Recorre los ítems de la venta y verifica que stock_actual >= cantidad solicitada.
+     * Si un mismo producto aparece en varios ítems, sus cantidades se acumulan antes de comparar.
+     * Si no hay inventario suficiente lanza HTTP 400, lo que provoca el rollback de la transacción.
+     */
+    private void validarStockDisponible(List<VentaDetalleRequestDTO> detalles) {
+        Map<Long, Integer> solicitadoPorProducto = new HashMap<>();
+
+        for (VentaDetalleRequestDTO detDTO : detalles) {
+            Long productoId = detDTO.getProductoId();
+
+            Integer stockActual = productoRepository.findStockActualById(productoId)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                            "Producto no encontrado con ID: " + productoId));
+
+            int cantidadSolicitada = solicitadoPorProducto.merge(productoId, detDTO.getCantidad(), Integer::sum);
+
+            if (stockActual < cantidadSolicitada) {
+                String nombre = productoRepository.findById(productoId)
+                        .map(Producto::getNombre)
+                        .orElse("ID " + productoId);
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "Stock insuficiente para '" + nombre +
+                        "'. Disponible: " + stockActual +
+                        ", Solicitado: " + cantidadSolicitada);
+            }
+        }
     }
 
     @Transactional(readOnly = true)
