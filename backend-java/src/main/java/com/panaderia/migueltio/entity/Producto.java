@@ -53,6 +53,16 @@ public class Producto {
     private Integer stockActual;
 
     /**
+     * Costo promedio ponderado por unidad (Kardex).
+     * Se recalcula en KardexService cada vez que ingresa mercancía; las salidas no lo modifican.
+     * El DEFAULT 0 permite que ddl-auto=update agregue la columna a tablas con filas existentes.
+     */
+    @Builder.Default
+    @DecimalMin(value = "0.00", message = "El costo promedio no puede ser negativo")
+    @Column(name = "costo_promedio", nullable = false, columnDefinition = "NUMERIC(12,4) DEFAULT 0")
+    private BigDecimal costoPromedio = BigDecimal.ZERO;
+
+    /**
      * Relación @ManyToOne con Categoria (PM-18)
      */
     @NotNull(message = "La categoría es obligatoria")

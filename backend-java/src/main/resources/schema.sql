@@ -11,9 +11,13 @@ CREATE TABLE IF NOT EXISTS productos (
     nombre VARCHAR(150) NOT NULL,
     precio NUMERIC(10, 2) NOT NULL,
     stock_actual INT NOT NULL DEFAULT 0,
+    costo_promedio NUMERIC(12, 4) NOT NULL DEFAULT 0,
     categoria_id BIGINT NOT NULL,
     CONSTRAINT fk_productos_categoria FOREIGN KEY (categoria_id) REFERENCES categorias(id) ON DELETE RESTRICT
 );
+
+-- Kardex: costo promedio ponderado (para bases ya creadas sin esta columna)
+ALTER TABLE productos ADD COLUMN IF NOT EXISTS costo_promedio NUMERIC(12, 4) NOT NULL DEFAULT 0;
 
 -- Índices recomendados
 CREATE INDEX IF NOT EXISTS idx_productos_categoria_id ON productos(categoria_id);
