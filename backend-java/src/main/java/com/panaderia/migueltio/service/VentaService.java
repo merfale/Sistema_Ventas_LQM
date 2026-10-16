@@ -31,25 +31,22 @@ public class VentaService {
 
     private final VentaRepository ventaRepository;
     private final ProductoRepository productoRepository;
+    private final KardexService kardexService;
 
-    public VentaService(VentaRepository ventaRepository, ProductoRepository productoRepository) {
+    public VentaService(VentaRepository ventaRepository,
+                        ProductoRepository productoRepository,
+                        KardexService kardexService) {
         this.ventaRepository = ventaRepository;
         this.productoRepository = productoRepository;
+        this.kardexService = kardexService;
     }
 
-    /**
-     * Registra una venta completa con su cabecera y lista de detalles (PM-31).
-     * La anotación @Transactional garantiza atomicidad: si ocurre un fallo
-     * en cualquier detalle o en la validación de stock, la transacción hace rollback
-     * completo y no se persiste la cabecera.
-     */
     @Transactional
     public VentaResponseDTO registrarVenta(VentaRequestDTO request) {
         if (request.getDetalles() == null || request.getDetalles().isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La venta debe contener al menos un detalle");
         }
 
-        // Validación de stock previa: no se modifica nada hasta confirmar que hay inventario para todos los ítems
         validarStockDisponible(request.getDetalles());
 
         LocalDateTime fechaVenta = parseFecha(request.getFecha());
@@ -66,24 +63,12 @@ public class VentaService {
 
         BigDecimal totalVenta = BigDecimal.ZERO;
 
+        // 1) Armar los detalles (aún sin tocar stock)
         for (VentaDetalleRequestDTO detDTO : request.getDetalles()) {
             Producto producto = productoRepository.findById(detDTO.getProductoId())
                     .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                             "Producto no encontrado con ID: " + detDTO.getProductoId()));
 
-            // Validación de stock
-            if (producto.getStockActual() < detDTO.getCantidad()) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Stock insuficiente para '" + producto.getNombre() +
-                        "'. Disponible: " + producto.getStockActual() +
-                        ", Solicitado: " + detDTO.getCantidad());
-            }
-
-            // Descontar stock
-            producto.setStockActual(producto.getStockActual() - detDTO.getCantidad());
-            productoRepository.save(producto);
-
-            // Determinar precio unitario (si viene en el request se usa, de lo contrario se toma el del producto)
             BigDecimal precioUnitario = (detDTO.getPrecioUnitario() != null && detDTO.getPrecioUnitario().compareTo(BigDecimal.ZERO) > 0)
                     ? detDTO.getPrecioUnitario()
                     : producto.getPrecio();
@@ -91,18 +76,22 @@ public class VentaService {
             BigDecimal subtotal = precioUnitario.multiply(BigDecimal.valueOf(detDTO.getCantidad()));
             totalVenta = totalVenta.add(subtotal);
 
-            VentaDetalle detalle = VentaDetalle.builder()
+            venta.agregarDetalle(VentaDetalle.builder()
                     .producto(producto)
                     .cantidad(detDTO.getCantidad())
                     .precioUnitario(precioUnitario)
                     .subtotal(subtotal)
-                    .build();
-
-            venta.agregarDetalle(detalle);
+                    .build());
         }
 
         venta.setTotal(totalVenta);
         Venta ventaGuardada = ventaRepository.save(venta);
+
+        // 2) Registrar cada salida en el Kardex, referenciando la venta ya con ID
+        for (VentaDetalleRequestDTO detDTO : request.getDetalles()) {
+            kardexService.registrarSalida(
+                    detDTO.getProductoId(), detDTO.getCantidad(), "VENTA", ventaGuardada.getId());
+        }
 
         return mapearADTO(ventaGuardada);
     }

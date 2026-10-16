@@ -8,6 +8,11 @@ import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import com.panaderia.migueltio.entity.MovimientoKardex;
+import com.panaderia.migueltio.entity.MovimientoKardex.TipoMovimiento;
+import com.panaderia.migueltio.repository.MovimientoKardexRepository;
+import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Servicio del Kardex: estructura de costeo por Costo Promedio Ponderado.
@@ -28,9 +33,12 @@ public class KardexService {
     public static final int ESCALA_COSTO = 4;
 
     private final ProductoRepository productoRepository;
+    private final MovimientoKardexRepository movimientoRepository;
 
-    public KardexService(ProductoRepository productoRepository) {
+    public KardexService(ProductoRepository productoRepository,
+                         MovimientoKardexRepository movimientoRepository) {
         this.productoRepository = productoRepository;
+        this.movimientoRepository = movimientoRepository;
     }
 
     /**
@@ -83,13 +91,28 @@ public class KardexService {
 
         int stockAnterior = producto.getStockActual() != null ? producto.getStockActual() : 0;
 
-        // El costo se calcula con el stock ANTES de sumar el ingreso
         BigDecimal nuevoCosto = calcularCostoPromedioPonderado(
                 stockAnterior, producto.getCostoPromedio(), cantidad, costoUnitario);
 
         producto.setCostoPromedio(nuevoCosto);
         producto.setStockActual(stockAnterior + cantidad);
-        return productoRepository.save(producto);
+        Producto guardado = productoRepository.save(producto);
+
+        movimientoRepository.save(MovimientoKardex.builder()
+                .producto(guardado)
+                .fecha(LocalDateTime.now())
+                .tipo(TipoMovimiento.ENTRADA)
+                .cantidad(cantidad)
+                .costoUnitario(costoUnitario.setScale(ESCALA_COSTO, RoundingMode.HALF_UP))
+                .costoTotal(costoUnitario.multiply(BigDecimal.valueOf(cantidad))
+                        .setScale(ESCALA_COSTO, RoundingMode.HALF_UP))
+                .stockAnterior(stockAnterior)
+                .stockResultante(guardado.getStockActual())
+                .costoPromedioResultante(nuevoCosto)
+                .referenciaTipo("INGRESO")
+                .build());
+
+        return guardado;
     }
 
     /**
@@ -101,5 +124,56 @@ public class KardexService {
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                         "Producto no encontrado con ID: " + productoId));
         return producto.getCostoPromedio() != null ? producto.getCostoPromedio() : BigDecimal.ZERO;
+    }
+
+    @Transactional
+    public Producto registrarSalida(Long productoId, Integer cantidad,
+                                    String referenciaTipo, Long referenciaId) {
+        Producto producto = productoRepository.findById(productoId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Producto no encontrado con ID: " + productoId));
+
+        if (cantidad == null || cantidad <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La cantidad de salida debe ser mayor a 0");
+        }
+
+        int stockAnterior = producto.getStockActual() != null ? producto.getStockActual() : 0;
+
+        if (stockAnterior < cantidad) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Stock insuficiente para '" + producto.getNombre() +
+                            "'. Disponible: " + stockAnterior +
+                            ", Solicitado: " + cantidad);
+        }
+
+        // La salida valoriza al costo promedio vigente y NO lo modifica
+        BigDecimal costoPromedio = producto.getCostoPromedio() != null
+                ? producto.getCostoPromedio() : BigDecimal.ZERO;
+
+        producto.setStockActual(stockAnterior - cantidad);
+        Producto guardado = productoRepository.save(producto);
+
+        movimientoRepository.save(MovimientoKardex.builder()
+                .producto(guardado)
+                .fecha(LocalDateTime.now())
+                .tipo(TipoMovimiento.SALIDA)
+                .cantidad(cantidad)
+                .costoUnitario(costoPromedio)
+                .costoTotal(costoPromedio.multiply(BigDecimal.valueOf(cantidad))
+                        .setScale(ESCALA_COSTO, RoundingMode.HALF_UP))
+                .stockAnterior(stockAnterior)
+                .stockResultante(guardado.getStockActual())
+                .costoPromedioResultante(costoPromedio)
+                .referenciaTipo(referenciaTipo)
+                .referenciaId(referenciaId)
+                .build());
+
+        return guardado;
+    }
+
+    @Transactional(readOnly = true)
+    public List<MovimientoKardex> listarMovimientos(Long productoId) {
+        return movimientoRepository.findByProductoIdOrderByFechaDescIdDesc(productoId);
     }
 }
