@@ -16,11 +16,9 @@ import java.util.List;
 
 /**
  * Servicio del Kardex: estructura de costeo por Costo Promedio Ponderado.
- *
  * Fórmula al ingresar mercancía:
  *   nuevoCosto = (stockActual * costoPromedioActual + cantidadIngreso * costoUnitarioIngreso)
  *                / (stockActual + cantidadIngreso)
- *
  * Reglas:
  *  - Las salidas (ventas) descuentan stock pero NO modifican el costo promedio.
  *  - Si no hay existencias (stock <= 0) el nuevo costo es el costo unitario del ingreso.
