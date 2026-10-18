@@ -230,6 +230,74 @@
     </div>
 
 
+    <!-- SECCIÓN INVENTARIO -->
+    <section id="inventario" class="productos" style="display: none;">
+        <div class="productos-titulo">
+            <div>
+                <h2>📦 Gestión de Inventario</h2>
+                <p>Registra la entrada de nuevos lotes al almacén</p>
+            </div>
+        </div>
+
+        <div class="tarjeta" style="max-width: 500px; margin-top: 20px;">
+            <h3>Ingresar nuevo stock</h3>
+            <p style="margin-bottom: 15px; font-size: 14px;">Usa este formulario para sumar unidades a los productos existentes.</p>
+
+            <form id="formIngresoStock">
+                <!-- AQUÍ VA TU SELECTOR -->
+                <div class="campo">
+                    <label for="selectorProductosActivos">Selecciona un Producto Activo:</label>
+                    <select id="selectorProductosActivos" class="pos-input-buscar" style="padding: 10px; border-radius: 5px; width: 100%; border: 1px solid #ccc;">
+                        <option value="">-- Cargando productos... --</option>
+                    </select>
+                </div>
+
+                <div class="campo">
+                    <label>Cantidad horneada / a ingresar:</label>
+                    <input type="number" id="cantidadIngreso" min="1" placeholder="Ej. 50" style="padding: 10px; border-radius: 5px; border: 1px solid #ccc; width: 100%;" required>
+                </div>
+
+                <button type="submit" class="btn-primario" style="margin-top: 20px; width: 100%;">Guardar Ingreso</button>
+            </form>
+        </div>
+
+        <!-- Contenedor oculto para mostrar el Kardex Analítico -->
+        <div id="contenedorKardex" class="tarjeta" style="margin-top: 20px; display: none; overflow-x: auto;">
+            <h3>📋 Kardex Analítico</h3>
+            <p style="margin-bottom: 15px; font-size: 14px; color: #777;">
+                Control de inventario valorizado.
+            </p>
+
+            <div class="tabla-contenedor">
+                <table style="min-width: 700px; text-align: center;">
+                    <thead>
+                    <tr>
+                        <th rowspan="2" style="vertical-align: middle;">Fecha</th>
+                        <th rowspan="2" style="vertical-align: middle;">Concepto</th>
+                        <th colspan="2" style="background-color: #e8f5e9;">Entradas</th>
+                        <th colspan="2" style="background-color: #ffebee;">Salidas</th>
+                        <th colspan="2" style="background-color: #e3f2fd;">Saldo</th>
+                    </tr>
+                    <tr>
+                        <th style="background-color: #e8f5e9;">Unid.</th>
+                        <th style="background-color: #e8f5e9;">Valor Total</th>
+                        <th style="background-color: #ffebee;">Unid.</th>
+                        <th style="background-color: #ffebee;">Valor Total</th>
+                        <th style="background-color: #e3f2fd;">Unid.</th>
+                        <th style="background-color: #e3f2fd;">Valor Total</th>
+                    </tr>
+                    </thead>
+                    <tbody id="tablaKardexBody">
+                    <!-- JS llenará esto al seleccionar un producto -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+    </section>
+
+
+
 
 
 

@@ -211,19 +211,24 @@ document.querySelectorAll('.sidebar nav a').forEach(enlace => {
     enlace.addEventListener('click', (e) => {
         const destino = enlace.getAttribute('href');
         
-        // Ocultar todas las secciones
-        seccionInicio.style.display = 'none';
-        seccionProductos.style.display = 'none';
-        seccionVentas.style.display = 'none';
+       // Ocultar todas las secciones
+               document.getElementById('inicio').style.display = 'none';
+               document.querySelector('.productos').style.display = 'none';
+               document.getElementById('seccionVentas').style.display = 'none';
+               document.getElementById('inventario').style.display = 'none';
 
-        if (destino === '#ventas') {
-            seccionVentas.style.display = 'block';
-            inicializarPOS(); // Cargar productos al entrar a la caja
-        } else if (destino === '#productos') {
-            seccionProductos.style.display = 'block';
-        } else {
-            seccionInicio.style.display = 'block';
-        }
+        // Mostrar la sección correcta
+                if (destino === '#ventas') {
+                    document.getElementById('seccionVentas').style.display = 'block';
+                    inicializarPOS();
+                } else if (destino === '#productos') {
+                    document.querySelector('.productos').style.display = 'block';
+                } else if (destino === '#inventario') {
+                    document.getElementById('inventario').style.display = 'block';
+                    cargarDropdownActivos();
+                } else {
+                    document.getElementById('inicio').style.display = 'block';
+                }
     });
 });
 
@@ -399,5 +404,111 @@ btnPagarPOS.addEventListener('click', async () => {
     } catch (error) {
         alert(`❌ ${error.message}`);
         console.error('Error al procesar la venta:', error);
+    }
+});
+
+
+// ==========================================
+// 5. LÓGICA DEL SELECTOR (DROPDOWN) DE PRODUCTOS ACTIVOS
+// ==========================================
+
+async function cargarDropdownActivos() {
+    const selector = document.getElementById('selectorProductosActivos');
+
+    // Si no encuentra el selector en el HTML, no hace nada para no dar error
+    if (!selector) return;
+
+    try {
+        const respuesta = await fetch('/api/productos');
+        if (!respuesta.ok) throw new Error('Error al traer productos para el dropdown');
+
+        const datos = await respuesta.json();
+        const productos = Array.isArray(datos) ? datos : (datos.productos || []);
+
+        // Limpiamos el texto de "Cargando..."
+        selector.innerHTML = '<option value="">-- Elige un producto --</option>';
+
+        // FILTRO: Solo productos con stock mayor a 0 (Activos)
+        const productosActivos = productos.filter(p => {
+            const stockActual = p.stock_actual ?? p.stock ?? 0;
+            return stockActual > 0;
+        });
+
+        // Llenamos el dropdown con los que pasaron el filtro
+        productosActivos.forEach(p => {
+            const opcion = document.createElement('option');
+            opcion.value = p.id ?? p.codigo; // El valor que se envía al backend
+            opcion.textContent = `${p.nombre} - S/ ${(p.precio || 0).toFixed(2)}`; // Lo que lee el usuario
+            selector.appendChild(opcion);
+        });
+
+    } catch (error) {
+        console.error('Error cargando el dropdown:', error);
+        selector.innerHTML = '<option value="">Error al cargar data</option>';
+    }
+}
+
+// Llamamos a la función para que se ejecute al cargar el archivo
+cargarDropdownActivos();
+
+
+// ==========================================
+// 6. LÓGICA DEL REPORTE KARDEX (AL SELECCIONAR PRODUCTO)
+// ==========================================
+const dropdownProductos = document.getElementById('selectorProductosActivos');
+const contenedorKardex = document.getElementById('contenedorKardex');
+const tablaKardexBody = document.getElementById('tablaKardexBody');
+
+// El evento 'change' se dispara cuando eliges una opción distinta en el dropdown
+dropdownProductos.addEventListener('change', async (event) => {
+    // Obtenemos el ID del producto que acabamos de seleccionar
+    const idSeleccionado = event.target.value;
+
+    // Si el usuario vuelve a la opción vacía "-- Elige un producto --", ocultamos la tabla
+    if (!idSeleccionado) {
+        contenedorKardex.style.display = 'none';
+        return;
+    }
+
+    try {
+        // Mostramos la tarjeta del Kardex con un mensaje de carga
+        contenedorKardex.style.display = 'block';
+        tablaKardexBody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Cargando historial...</td></tr>';
+
+        // Disparamos la petición GET al backend (Ajusta la URL a la que use tu Java/Node)
+        const respuesta = await fetch(`/api/kardex/producto/${idSeleccionado}`);
+
+        if (!respuesta.ok) throw new Error('Error al traer el Kardex desde el servidor');
+
+        const movimientos = await respuesta.json();
+
+        // Limpiamos la tabla
+        tablaKardexBody.innerHTML = '';
+
+        if (movimientos.length === 0) {
+            tablaKardexBody.innerHTML = '<tr><td colspan="4" style="text-align:center;">No hay movimientos para este producto.</td></tr>';
+            return;
+        }
+
+        // Llenamos la tabla dinámica con los resultados
+                movimientos.forEach(mov => {
+                    const fila = document.createElement('tr');
+
+                    // CORRECCIÓN 1: Ahora usamos 'ENTRADA' en vez de 'INGRESO'
+                    const tipoColor = mov.tipo === 'ENTRADA' ? 'green' : (mov.tipo === 'SALIDA' ? 'red' : 'black');
+
+                    // CORRECCIÓN 2: Usamos mov.referenciaTipo en vez de mov.detalle
+                    fila.innerHTML = `
+                        <td>${new Date(mov.fecha).toLocaleString()}</td>
+                        <td style="color: ${tipoColor}; font-weight: bold;">${mov.tipo}</td>
+                        <td>${mov.cantidad}</td>
+                        <td>${mov.referenciaTipo || '-'} ${mov.referenciaId ? '(ID: ' + mov.referenciaId + ')' : ''}</td>
+                    `;
+                    tablaKardexBody.appendChild(fila);
+                });
+
+    } catch (error) {
+        console.error('Error al cargar el Kardex:', error);
+        tablaKardexBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:red;">Error al conectar. Verifica la ruta en el backend.</td></tr>';
     }
 });
