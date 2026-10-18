@@ -8,13 +8,17 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.panaderia.migueltio.entity.Categoria;
+import com.panaderia.migueltio.entity.MovimientoKardex;
+import com.panaderia.migueltio.entity.MovimientoKardex.TipoMovimiento;
 import com.panaderia.migueltio.entity.Producto;
+import com.panaderia.migueltio.repository.MovimientoKardexRepository;
 import com.panaderia.migueltio.repository.ProductoRepository;
 import java.math.BigDecimal;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -28,6 +32,9 @@ class KardexServiceTest {
 
     @Mock
     private ProductoRepository productoRepository;
+
+    @Mock
+    private MovimientoKardexRepository movimientoRepository;
 
     @InjectMocks
     private KardexService kardexService;
@@ -109,6 +116,21 @@ class KardexServiceTest {
         assertThat(resultado.getCostoPromedio()).isEqualByComparingTo("7.0000");
         assertThat(resultado.getStockActual()).isEqualTo(30);
         verify(productoRepository).save(existente);
+
+        // Debe quedar guardado el movimiento de ENTRADA con los saldos resultantes
+        ArgumentCaptor<MovimientoKardex> captor = ArgumentCaptor.forClass(MovimientoKardex.class);
+        verify(movimientoRepository).save(captor.capture());
+        MovimientoKardex movimiento = captor.getValue();
+        assertThat(movimiento.getTipo()).isEqualTo(TipoMovimiento.ENTRADA);
+        assertThat(movimiento.getProducto()).isSameAs(existente);
+        assertThat(movimiento.getCantidad()).isEqualTo(20);
+        assertThat(movimiento.getCostoUnitario()).isEqualByComparingTo("8.0000");
+        assertThat(movimiento.getCostoTotal()).isEqualByComparingTo("160.0000");
+        assertThat(movimiento.getStockAnterior()).isEqualTo(10);
+        assertThat(movimiento.getStockResultante()).isEqualTo(30);
+        assertThat(movimiento.getCostoPromedioResultante()).isEqualByComparingTo("7.0000");
+        assertThat(movimiento.getReferenciaTipo()).isEqualTo("INGRESO");
+        assertThat(movimiento.getFecha()).isNotNull();
     }
 
     @Test
@@ -121,6 +143,7 @@ class KardexServiceTest {
                         ex -> assertThat(ex.getStatusCode().value()).isEqualTo(404));
 
         verify(productoRepository, never()).save(any());
+        verify(movimientoRepository, never()).save(any());
     }
 
     @Test
@@ -136,6 +159,7 @@ class KardexServiceTest {
         assertThat(existente.getStockActual()).isEqualTo(10);
         assertThat(existente.getCostoPromedio()).isEqualByComparingTo("5.00");
         verify(productoRepository, never()).save(any());
+        verify(movimientoRepository, never()).save(any());
     }
 
     @Test

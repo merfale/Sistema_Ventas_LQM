@@ -2,10 +2,8 @@ package com.panaderia.migueltio.controller;
 
 import com.panaderia.migueltio.dto.IngresoRequestDTO;
 import com.panaderia.migueltio.dto.IngresoResponseDTO;
-import com.panaderia.migueltio.entity.Producto;
-import com.panaderia.migueltio.service.KardexService;
+import com.panaderia.migueltio.service.CompraService;
 import jakarta.validation.Valid;
-import java.time.LocalDateTime;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
@@ -22,35 +20,19 @@ import org.springframework.web.bind.annotation.RestController;
 @CrossOrigin(origins = "*")
 public class IngresoController {
 
-    private final KardexService kardexService;
+    private final CompraService compraService;
 
-    public IngresoController(KardexService kardexService) {
-        this.kardexService = kardexService;
+    public IngresoController(CompraService compraService) {
+        this.compraService = compraService;
     }
 
     /**
      * Endpoint POST /api/ingresos
-     * Suma la cantidad comprada al stock_actual del producto, recalcula su costo
-     * promedio ponderado y deja el movimiento de ENTRADA en el Kardex.
+     * Registra la compra: suma la cantidad al stock_actual del producto, recalcula su costo
+     * promedio ponderado y deja el movimiento de ENTRADA en el Kardex (vía CompraService).
      */
     @PostMapping
     public ResponseEntity<IngresoResponseDTO> registrarIngreso(@Valid @RequestBody IngresoRequestDTO request) {
-        Producto producto = kardexService.registrarIngreso(
-                request.getProductoId(),
-                request.getCantidadIngresada(),
-                request.getPrecioCompra());
-
-        IngresoResponseDTO respuesta = IngresoResponseDTO.builder()
-                .productoId(producto.getId())
-                .productoNombre(producto.getNombre())
-                .cantidadIngresada(request.getCantidadIngresada())
-                .precioCompra(request.getPrecioCompra())
-                .stockAnterior(producto.getStockActual() - request.getCantidadIngresada())
-                .stockActual(producto.getStockActual())
-                .costoPromedio(producto.getCostoPromedio())
-                .fecha(LocalDateTime.now())
-                .build();
-
-        return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);
+        return ResponseEntity.status(HttpStatus.CREATED).body(compraService.registrarCompra(request));
     }
 }
