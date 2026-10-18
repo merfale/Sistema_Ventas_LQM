@@ -11,7 +11,10 @@ import org.springframework.web.server.ResponseStatusException;
 import com.panaderia.migueltio.entity.MovimientoKardex;
 import com.panaderia.migueltio.entity.MovimientoKardex.TipoMovimiento;
 import com.panaderia.migueltio.repository.MovimientoKardexRepository;
+import com.panaderia.migueltio.dto.KardexMovimientoDTO;
+import com.panaderia.migueltio.dto.KardexReporteDTO;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -173,5 +176,78 @@ public class KardexService {
     @Transactional(readOnly = true)
     public List<MovimientoKardex> listarMovimientos(Long productoId) {
         return movimientoRepository.findByProductoIdOrderByFechaDescIdDesc(productoId);
+    }
+
+    /**
+     * Arma el reporte del Kardex de un producto para el frontend: movimientos en orden
+     * cronológico (fecha ASC) aplanados en columnas de entradas, salidas y saldos.
+     *
+     * @throws ResponseStatusException 404 si el producto no existe
+     */
+    @Transactional(readOnly = true)
+    public KardexReporteDTO obtenerReporte(Long productoId) {
+        Producto producto = productoRepository.findById(productoId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Producto no encontrado con ID: " + productoId));
+
+        List<MovimientoKardex> movimientos =
+                movimientoRepository.findByProductoIdOrderByFechaAscIdAsc(productoId);
+
+        List<KardexMovimientoDTO> filas = new ArrayList<>();
+        int totalEntradas = 0;
+        int totalSalidas = 0;
+
+        for (MovimientoKardex m : movimientos) {
+            boolean esEntrada = m.getTipo() == TipoMovimiento.ENTRADA;
+            if (esEntrada) {
+                totalEntradas += m.getCantidad();
+            } else {
+                totalSalidas += m.getCantidad();
+            }
+
+            BigDecimal saldoCostoTotal = m.getCostoPromedioResultante()
+                    .multiply(BigDecimal.valueOf(m.getStockResultante()))
+                    .setScale(ESCALA_COSTO, RoundingMode.HALF_UP);
+
+            filas.add(KardexMovimientoDTO.builder()
+                    .id(m.getId())
+                    .fecha(m.getFecha())
+                    .tipo(m.getTipo().name())
+                    .concepto(armarConcepto(m))
+                    .referenciaTipo(m.getReferenciaTipo())
+                    .referenciaId(m.getReferenciaId())
+                    .entradaCantidad(esEntrada ? m.getCantidad() : null)
+                    .entradaCostoUnitario(esEntrada ? m.getCostoUnitario() : null)
+                    .entradaCostoTotal(esEntrada ? m.getCostoTotal() : null)
+                    .salidaCantidad(esEntrada ? null : m.getCantidad())
+                    .salidaCostoUnitario(esEntrada ? null : m.getCostoUnitario())
+                    .salidaCostoTotal(esEntrada ? null : m.getCostoTotal())
+                    .saldoCantidad(m.getStockResultante())
+                    .saldoCostoUnitario(m.getCostoPromedioResultante())
+                    .saldoCostoTotal(saldoCostoTotal)
+                    .build());
+        }
+
+        int stockActual = producto.getStockActual() != null ? producto.getStockActual() : 0;
+        BigDecimal costoActual = producto.getCostoPromedio() != null
+                ? producto.getCostoPromedio() : BigDecimal.ZERO;
+
+        return KardexReporteDTO.builder()
+                .productoId(producto.getId())
+                .productoNombre(producto.getNombre())
+                .stockActual(stockActual)
+                .costoPromedioActual(costoActual)
+                .valorInventario(costoActual.multiply(BigDecimal.valueOf(stockActual))
+                        .setScale(ESCALA_COSTO, RoundingMode.HALF_UP))
+                .totalEntradas(totalEntradas)
+                .totalSalidas(totalSalidas)
+                .movimientos(filas)
+                .build();
+    }
+
+    /** Texto para la columna "Concepto": "VENTA #12", "INGRESO"; si no hay referencia, el tipo. */
+    private String armarConcepto(MovimientoKardex m) {
+        String base = m.getReferenciaTipo() != null ? m.getReferenciaTipo() : m.getTipo().name();
+        return m.getReferenciaId() != null ? base + " #" + m.getReferenciaId() : base;
     }
 }

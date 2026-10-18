@@ -7,6 +7,8 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.panaderia.migueltio.dto.KardexMovimientoDTO;
+import com.panaderia.migueltio.dto.KardexReporteDTO;
 import com.panaderia.migueltio.entity.Categoria;
 import com.panaderia.migueltio.entity.MovimientoKardex;
 import com.panaderia.migueltio.entity.MovimientoKardex.TipoMovimiento;
@@ -14,6 +16,8 @@ import com.panaderia.migueltio.entity.Producto;
 import com.panaderia.migueltio.repository.MovimientoKardexRepository;
 import com.panaderia.migueltio.repository.ProductoRepository;
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -168,5 +172,103 @@ class KardexServiceTest {
         when(productoRepository.findById(1L)).thenReturn(Optional.of(producto(10, "5.2500")));
 
         assertThat(kardexService.obtenerCostoPromedio(1L)).isEqualByComparingTo("5.2500");
+    }
+
+    private MovimientoKardex movimiento(long id, TipoMovimiento tipo, int cantidad, String costoUnitario,
+                                        int stockResultante, String costoPromedioResultante,
+                                        String referenciaTipo, Long referenciaId) {
+        BigDecimal costo = new BigDecimal(costoUnitario);
+        return MovimientoKardex.builder()
+                .id(id)
+                .fecha(LocalDateTime.of(2026, 10, 18, 8, 0).plusMinutes(id))
+                .tipo(tipo)
+                .cantidad(cantidad)
+                .costoUnitario(costo)
+                .costoTotal(costo.multiply(BigDecimal.valueOf(cantidad)))
+                .stockResultante(stockResultante)
+                .costoPromedioResultante(new BigDecimal(costoPromedioResultante))
+                .referenciaTipo(referenciaTipo)
+                .referenciaId(referenciaId)
+                .build();
+    }
+
+    @Test
+    @DisplayName("obtenerReporte: separa entradas, salidas y saldos, en orden cronológico, con totales")
+    void obtenerReporteArmaColumnasYSaldos() {
+        // 10 u a 5.00 -> +20 u a 8.00 (promedio 7.00) -> -5 u (VENTA #12) al promedio vigente
+        when(productoRepository.findById(1L)).thenReturn(Optional.of(producto(25, "7.0000")));
+        when(movimientoRepository.findByProductoIdOrderByFechaAscIdAsc(1L)).thenReturn(List.of(
+                movimiento(1, TipoMovimiento.ENTRADA, 10, "5.0000", 10, "5.0000", "INGRESO", null),
+                movimiento(2, TipoMovimiento.ENTRADA, 20, "8.0000", 30, "7.0000", "INGRESO", null),
+                movimiento(3, TipoMovimiento.SALIDA, 5, "7.0000", 25, "7.0000", "VENTA", 12L)));
+
+        KardexReporteDTO reporte = kardexService.obtenerReporte(1L);
+
+        verify(movimientoRepository).findByProductoIdOrderByFechaAscIdAsc(1L);
+        assertThat(reporte.getProductoId()).isEqualTo(1L);
+        assertThat(reporte.getProductoNombre()).isEqualTo("Harina");
+        assertThat(reporte.getStockActual()).isEqualTo(25);
+        assertThat(reporte.getCostoPromedioActual()).isEqualByComparingTo("7.0000");
+        assertThat(reporte.getValorInventario()).isEqualByComparingTo("175.0000");
+        assertThat(reporte.getTotalEntradas()).isEqualTo(30);
+        assertThat(reporte.getTotalSalidas()).isEqualTo(5);
+        assertThat(reporte.getMovimientos()).hasSize(3);
+
+        KardexMovimientoDTO primera = reporte.getMovimientos().get(0);
+        assertThat(primera.getTipo()).isEqualTo("ENTRADA");
+        assertThat(primera.getConcepto()).isEqualTo("INGRESO");
+        assertThat(primera.getEntradaCantidad()).isEqualTo(10);
+        assertThat(primera.getEntradaCostoUnitario()).isEqualByComparingTo("5.0000");
+        assertThat(primera.getEntradaCostoTotal()).isEqualByComparingTo("50.0000");
+        assertThat(primera.getSalidaCantidad()).isNull();
+        assertThat(primera.getSalidaCostoUnitario()).isNull();
+        assertThat(primera.getSalidaCostoTotal()).isNull();
+        assertThat(primera.getSaldoCantidad()).isEqualTo(10);
+        assertThat(primera.getSaldoCostoUnitario()).isEqualByComparingTo("5.0000");
+        assertThat(primera.getSaldoCostoTotal()).isEqualByComparingTo("50.0000");
+
+        KardexMovimientoDTO segunda = reporte.getMovimientos().get(1);
+        assertThat(segunda.getSaldoCantidad()).isEqualTo(30);
+        assertThat(segunda.getSaldoCostoUnitario()).isEqualByComparingTo("7.0000");
+        assertThat(segunda.getSaldoCostoTotal()).isEqualByComparingTo("210.0000");
+
+        KardexMovimientoDTO tercera = reporte.getMovimientos().get(2);
+        assertThat(tercera.getTipo()).isEqualTo("SALIDA");
+        assertThat(tercera.getConcepto()).isEqualTo("VENTA #12");
+        assertThat(tercera.getReferenciaId()).isEqualTo(12L);
+        assertThat(tercera.getEntradaCantidad()).isNull();
+        assertThat(tercera.getEntradaCostoUnitario()).isNull();
+        assertThat(tercera.getEntradaCostoTotal()).isNull();
+        assertThat(tercera.getSalidaCantidad()).isEqualTo(5);
+        assertThat(tercera.getSalidaCostoUnitario()).isEqualByComparingTo("7.0000");
+        assertThat(tercera.getSalidaCostoTotal()).isEqualByComparingTo("35.0000");
+        assertThat(tercera.getSaldoCantidad()).isEqualTo(25);
+        assertThat(tercera.getSaldoCostoTotal()).isEqualByComparingTo("175.0000");
+    }
+
+    @Test
+    @DisplayName("obtenerReporte: producto sin movimientos devuelve lista vacía y totales en 0")
+    void obtenerReporteSinMovimientos() {
+        when(productoRepository.findById(1L)).thenReturn(Optional.of(producto(0, "0.00")));
+        when(movimientoRepository.findByProductoIdOrderByFechaAscIdAsc(1L)).thenReturn(List.of());
+
+        KardexReporteDTO reporte = kardexService.obtenerReporte(1L);
+
+        assertThat(reporte.getMovimientos()).isEmpty();
+        assertThat(reporte.getTotalEntradas()).isZero();
+        assertThat(reporte.getTotalSalidas()).isZero();
+        assertThat(reporte.getValorInventario()).isEqualByComparingTo("0");
+    }
+
+    @Test
+    @DisplayName("obtenerReporte: producto inexistente devuelve 404 y no consulta movimientos")
+    void obtenerReporteProductoInexistente() {
+        when(productoRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> kardexService.obtenerReporte(99L))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(404));
+
+        verify(movimientoRepository, never()).findByProductoIdOrderByFechaAscIdAsc(any());
     }
 }
