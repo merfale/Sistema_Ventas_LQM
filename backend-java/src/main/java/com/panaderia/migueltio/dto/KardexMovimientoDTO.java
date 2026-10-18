@@ -21,7 +21,10 @@ public class KardexMovimientoDTO {
     private Long id;
     private LocalDateTime fecha;
 
-    /** "ENTRADA" o "SALIDA". */
+    /**
+     * "ENTRADA", "SALIDA", "AJUSTE_ENTRADA" o "AJUSTE_SALIDA". Los ajustes se muestran en las columnas
+     * de entradas (AJUSTE_ENTRADA) o salidas (AJUSTE_SALIDA); el concepto trae el motivo (MERMA, ROBO...).
+     */
     private String tipo;
 
     /** Texto listo para la columna "Concepto", por ejemplo "VENTA #12" o "INGRESO". */

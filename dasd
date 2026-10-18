@@ -1,0 +1,474 @@
+[1mdiff --git a/backend-java/src/main/java/com/panaderia/migueltio/controller/AjusteInventarioController.java b/backend-java/src/main/java/com/panaderia/migueltio/controller/AjusteInventarioController.java[m
+[1mnew file mode 100644[m
+[1mindex 0000000..7782fb8[m
+[1m--- /dev/null[m
+[1m+++ b/backend-java/src/main/java/com/panaderia/migueltio/controller/AjusteInventarioController.java[m
+[36m@@ -0,0 +1,59 @@[m
+[32m+[m[32mpackage com.panaderia.migueltio.controller;[m
+[32m+[m
+[32m+[m[32mimport com.panaderia.migueltio.dto.AjusteInventarioRequestDTO;[m
+[32m+[m[32mimport com.panaderia.migueltio.dto.AjusteInventarioResponseDTO;[m
+[32m+[m[32mimport com.panaderia.migueltio.entity.MovimientoKardex;[m
+[32m+[m[32mimport com.panaderia.migueltio.service.KardexService;[m
+[32m+[m[32mimport jakarta.validation.Valid;[m
+[32m+[m[32mimport org.springframework.http.HttpStatus;[m
+[32m+[m[32mimport org.springframework.http.ResponseEntity;[m
+[32m+[m[32mimport org.springframework.web.bind.annotation.CrossOrigin;[m
+[32m+[m[32mimport org.springframework.web.bind.annotation.PostMapping;[m
+[32m+[m[32mimport org.springframework.web.bind.annotation.RequestBody;[m
+[32m+[m[32mimport org.springframework.web.bind.annotation.RequestMapping;[m
+[32m+[m[32mimport org.springframework.web.bind.annotation.RestController;[m
+[32m+[m
+[32m+[m[32m/**[m
+[32m+[m[32m * Controlador REST para los ajustes manuales de inventario (sobrantes, robos, mermas).[m
+[32m+[m[32m */[m
+[32m+[m[32m@RestController[m
+[32m+[m[32m@RequestMapping("/api/ajustes-inventario")[m
+[32m+[m[32m@CrossOrigin(origins = "*")[m
+[32m+[m[32mpublic class AjusteInventarioController {[m
+[32m+[m
+[32m+[m[32m    private final KardexService kardexService;[m
+[32m+[m
+[32m+[m[32m    public AjusteInventarioController(KardexService kardexService) {[m
+[32m+[m[32m        this.kardexService = kardexService;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    /**[m
+[32m+[m[32m     * Endpoint POST /api/ajustes-inventario[m
+[32m+[m[32m     * Body: { "productoId": 1, "cantidad": 3, "motivo": "MERMA" }[m
+[32m+[m[32m     * SOBRANTE suma stock (AJUSTE_ENTRADA); ROBO y MERMA restan stock (AJUSTE_SALIDA).[m
+[32m+[m[32m     * Responde 201 con el movimiento de Kardex generado, 404 si el producto no existe[m
+[32m+[m[32m     * y 400 si los datos son inválidos o la salida supera el stock disponible.[m
+[32m+[m[32m     */[m
+[32m+[m[32m    @PostMapping[m
+[32m+[m[32m    public ResponseEntity<AjusteInventarioResponseDTO> registrarAjuste([m
+[32m+[m[32m            @Valid @RequestBody AjusteInventarioRequestDTO request) {[m
+[32m+[m[32m        MovimientoKardex movimiento = kardexService.registrarAjuste([m
+[32m+[m[32m                request.getProductoId(), request.getCantidad(), request.getMotivo());[m
+[32m+[m
+[32m+[m[32m        AjusteInventarioResponseDTO respuesta = AjusteInventarioResponseDTO.builder()[m
+[32m+[m[32m                .movimientoId(movimiento.getId())[m
+[32m+[m[32m                .productoId(movimiento.getProducto().getId())[m
+[32m+[m[32m                .productoNombre(movimiento.getProducto().getNombre())[m
+[32m+[m[32m                .tipo(movimiento.getTipo().name())[m
+[32m+[m[32m                .motivo(movimiento.getReferenciaTipo())[m
+[32m+[m[32m                .cantidad(movimiento.getCantidad())[m
+[32m+[m[32m                .stockAnterior(movimiento.getStockAnterior())[m
+[32m+[m[32m                .stockActual(movimiento.getStockResultante())[m
+[32m+[m[32m                .costoUnitario(movimiento.getCostoUnitario())[m
+[32m+[m[32m                .costoTotal(movimiento.getCostoTotal())[m
+[32m+[m[32m                .fecha(movimiento.getFecha())[m
+[32m+[m[32m                .build();[m
+[32m+[m
+[32m+[m[32m        return ResponseEntity.status(HttpStatus.CREATED).body(respuesta);[m
+[32m+[m[32m    }[m
+[32m+[m[32m}[m
+[1mdiff --git a/backend-java/src/main/java/com/panaderia/migueltio/dto/AjusteInventarioRequestDTO.java b/backend-java/src/main/java/com/panaderia/migueltio/dto/AjusteInventarioRequestDTO.java[m
+[1mnew file mode 100644[m
+[1mindex 0000000..b48c569[m
+[1m--- /dev/null[m
+[1m+++ b/backend-java/src/main/java/com/panaderia/migueltio/dto/AjusteInventarioRequestDTO.java[m
+[36m@@ -0,0 +1,30 @@[m
+[32m+[m[32mpackage com.panaderia.migueltio.dto;[m
+[32m+[m
+[32m+[m[32mimport com.panaderia.migueltio.entity.MotivoAjuste;[m
+[32m+[m[32mimport jakarta.validation.constraints.Min;[m
+[32m+[m[32mimport jakarta.validation.constraints.NotNull;[m
+[32m+[m[32mimport lombok.AllArgsConstructor;[m
+[32m+[m[32mimport lombok.Builder;[m
+[32m+[m[32mimport lombok.Data;[m
+[32m+[m[32mimport lombok.NoArgsConstructor;[m
+[32m+[m
+[32m+[m[32m/**[m
+[32m+[m[32m * Request para un ajuste manual de inventario. La cantidad siempre es positiva; el motivo[m
+[32m+[m[32m * decide si suma (SOBRANTE) o resta (ROBO, MERMA) al stock.[m
+[32m+[m[32m */[m
+[32m+[m[32m@Data[m
+[32m+[m[32m@NoArgsConstructor[m
+[32m+[m[32m@AllArgsConstructor[m
+[32m+[m[32m@Builder[m
+[32m+[m[32mpublic class AjusteInventarioRequestDTO {[m
+[32m+[m
+[32m+[m[32m    @NotNull(message = "El id del producto es obligatorio")[m
+[32m+[m[32m    private Long productoId;[m
+[32m+[m
+[32m+[m[32m    @NotNull(message = "La cantidad es obligatoria")[m
+[32m+[m[32m    @Min(value = 1, message = "La cantidad del ajuste debe ser mayor a 0")[m
+[32m+[m[32m    private Integer cantidad;[m
+[32m+[m
+[32m+[m[32m    @NotNull(message = "El motivo es obligatorio (SOBRANTE, ROBO o MERMA)")[m
+[32m+[m[32m    private MotivoAjuste motivo;[m
+[32m+[m[32m}[m
+[1mdiff --git a/backend-java/src/main/java/com/panaderia/migueltio/dto/AjusteInventarioResponseDTO.java b/backend-java/src/main/java/com/panaderia/migueltio/dto/AjusteInventarioResponseDTO.java[m
+[1mnew file mode 100644[m
+[1mindex 0000000..806a2a3[m
+[1m--- /dev/null[m
+[1m+++ b/backend-java/src/main/java/com/panaderia/migueltio/dto/AjusteInventarioResponseDTO.java[m
+[36m@@ -0,0 +1,36 @@[m
+[32m+[m[32mpackage com.panaderia.migueltio.dto;[m
+[32m+[m
+[32m+[m[32mimport java.math.BigDecimal;[m
+[32m+[m[32mimport java.time.LocalDateTime;[m
+[32m+[m[32mimport lombok.AllArgsConstructor;[m
+[32m+[m[32mimport lombok.Builder;[m
+[32m+[m[32mimport lombok.Data;[m
+[32m+[m[32mimport lombok.NoArgsConstructor;[m
+[32m+[m
+[32m+[m[32m/**[m
+[32m+[m[32m * Resultado de un ajuste de inventario: el movimiento de Kardex generado y el stock resultante.[m
+[32m+[m[32m */[m
+[32m+[m[32m@Data[m
+[32m+[m[32m@NoArgsConstructor[m
+[32m+[m[32m@AllArgsConstructor[m
+[32m+[m[32m@Builder[m
+[32m+[m[32mpublic class AjusteInventarioResponseDTO {[m
+[32m+[m
+[32m+[m[32m    private Long movimientoId;[m
+[32m+[m[32m    private Long productoId;[m
+[32m+[m[32m    private String productoNombre;[m
+[32m+[m
+[32m+[m[32m    /** "AJUSTE_ENTRADA" o "AJUSTE_SALIDA". */[m
+[32m+[m[32m    private String tipo;[m
+[32m+[m[32m    /** "SOBRANTE", "ROBO" o "MERMA". */[m
+[32m+[m[32m    private String motivo;[m
+[32m+[m
+[32m+[m[32m    private Integer cantidad;[m
+[32m+[m[32m    private Integer stockAnterior;[m
+[32m+[m[32m    private Integer stockActual;[m
+[32m+[m
+[32m+[m[32m    /** Costo promedio vigente con el que se valorizó el ajuste (no cambia con el ajuste). */[m
+[32m+[m[32m    private BigDecimal costoUnitario;[m
+[32m+[m[32m    private BigDecimal costoTotal;[m
+[32m+[m[32m    private LocalDateTime fecha;[m
+[32m+[m[32m}[m
+[1mdiff --git a/backend-java/src/main/java/com/panaderia/migueltio/dto/KardexMovimientoDTO.java b/backend-java/src/main/java/com/panaderia/migueltio/dto/KardexMovimientoDTO.java[m
+[1mindex f4203ba..7f5332e 100644[m
+[1m--- a/backend-java/src/main/java/com/panaderia/migueltio/dto/KardexMovimientoDTO.java[m
+[1m+++ b/backend-java/src/main/java/com/panaderia/migueltio/dto/KardexMovimientoDTO.java[m
+[36m@@ -21,7 +21,10 @@[m [mpublic class KardexMovimientoDTO {[m
+     private Long id;[m
+     private LocalDateTime fecha;[m
+ [m
+[31m-    /** "ENTRADA" o "SALIDA". */[m
+[32m+[m[32m    /**[m
+[32m+[m[32m     * "ENTRADA", "SALIDA", "AJUSTE_ENTRADA" o "AJUSTE_SALIDA". Los ajustes se muestran en las columnas[m
+[32m+[m[32m     * de entradas (AJUSTE_ENTRADA) o salidas (AJUSTE_SALIDA); el concepto trae el motivo (MERMA, ROBO...).[m
+[32m+[m[32m     */[m
+     private String tipo;[m
+ [m
+     /** Texto listo para la columna "Concepto", por ejemplo "VENTA #12" o "INGRESO". */[m
+[1mdiff --git a/backend-java/src/main/java/com/panaderia/migueltio/entity/MotivoAjuste.java b/backend-java/src/main/java/com/panaderia/migueltio/entity/MotivoAjuste.java[m
+[1mnew file mode 100644[m
+[1mindex 0000000..6a99ba7[m
+[1m--- /dev/null[m
+[1m+++ b/backend-java/src/main/java/com/panaderia/migueltio/entity/MotivoAjuste.java[m
+[36m@@ -0,0 +1,25 @@[m
+[32m+[m[32mpackage com.panaderia.migueltio.entity;[m
+[32m+[m
+[32m+[m[32mimport com.panaderia.migueltio.entity.MovimientoKardex.TipoMovimiento;[m
+[32m+[m
+[32m+[m[32m/**[m
+[32m+[m[32m * Motivo de un ajuste manual de inventario. El motivo determina si el ajuste suma o resta stock:[m
+[32m+[m[32m *  - SOBRANTE: aparecen unidades que no estaban registradas  -> AJUSTE_ENTRADA[m
+[32m+[m[32m *  - ROBO:     unidades sustraídas                           -> AJUSTE_SALIDA[m
+[32m+[m[32m *  - MERMA:    unidades perdidas (vencidas, dañadas, etc.)   -> AJUSTE_SALIDA[m
+[32m+[m[32m */[m
+[32m+[m[32mpublic enum MotivoAjuste {[m
+[32m+[m[32m    SOBRANTE(TipoMovimiento.AJUSTE_ENTRADA),[m
+[32m+[m[32m    ROBO(TipoMovimiento.AJUSTE_SALIDA),[m
+[32m+[m[32m    MERMA(TipoMovimiento.AJUSTE_SALIDA);[m
+[32m+[m
+[32m+[m[32m    private final TipoMovimiento tipoMovimiento;[m
+[32m+[m
+[32m+[m[32m    MotivoAjuste(TipoMovimiento tipoMovimiento) {[m
+[32m+[m[32m        this.tipoMovimiento = tipoMovimiento;[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    public TipoMovimiento tipoMovimiento() {[m
+[32m+[m[32m        return tipoMovimiento;[m
+[32m+[m[32m    }[m
+[32m+[m[32m}[m
+[1mdiff --git a/backend-java/src/main/java/com/panaderia/migueltio/entity/MovimientoKardex.java b/backend-java/src/main/java/com/panaderia/migueltio/entity/MovimientoKardex.java[m
+[1mindex 0635292..477c35e 100644[m
+[1m--- a/backend-java/src/main/java/com/panaderia/migueltio/entity/MovimientoKardex.java[m
+[1m+++ b/backend-java/src/main/java/com/panaderia/migueltio/entity/MovimientoKardex.java[m
+[36m@@ -31,7 +31,18 @@[m [mimport lombok.NoArgsConstructor;[m
+ @Builder[m
+ public class MovimientoKardex {[m
+ [m
+[31m-    public enum TipoMovimiento { ENTRADA, SALIDA }[m
+[32m+[m[32m    /**[m
+[32m+[m[32m     * ENTRADA / SALIDA: compras y ventas. AJUSTE_ENTRADA / AJUSTE_SALIDA: ajustes manuales[m
+[32m+[m[32m     * de inventario (sobrantes, robos, mermas).[m
+[32m+[m[32m     */[m
+[32m+[m[32m    public enum TipoMovimiento {[m
+[32m+[m[32m        ENTRADA, SALIDA, AJUSTE_ENTRADA, AJUSTE_SALIDA;[m
+[32m+[m
+[32m+[m[32m        /** true si el movimiento suma existencias (ENTRADA o AJUSTE_ENTRADA). */[m
+[32m+[m[32m        public boolean esEntrada() {[m
+[32m+[m[32m            return this == ENTRADA || this == AJUSTE_ENTRADA;[m
+[32m+[m[32m        }[m
+[32m+[m[32m    }[m
+ [m
+     @Id[m
+     @GeneratedValue(strategy = GenerationType.IDENTITY)[m
+[36m@@ -45,7 +56,7 @@[m [mpublic class MovimientoKardex {[m
+     private LocalDateTime fecha;[m
+ [m
+     @Enumerated(EnumType.STRING)[m
+[31m-    @Column(nullable = false, length = 10)[m
+[32m+[m[32m    @Column(nullable = false, length = 20)[m
+     private TipoMovimiento tipo;[m
+ [m
+     @Column(nullable = false)[m
+[1mdiff --git a/backend-java/src/main/java/com/panaderia/migueltio/service/KardexService.java b/backend-java/src/main/java/com/panaderia/migueltio/service/KardexService.java[m
+[1mindex ac3aefa..a3c29cd 100644[m
+[1m--- a/backend-java/src/main/java/com/panaderia/migueltio/service/KardexService.java[m
+[1m+++ b/backend-java/src/main/java/com/panaderia/migueltio/service/KardexService.java[m
+[36m@@ -13,6 +13,7 @@[m [mimport com.panaderia.migueltio.entity.MovimientoKardex.TipoMovimiento;[m
+ import com.panaderia.migueltio.repository.MovimientoKardexRepository;[m
+ import com.panaderia.migueltio.dto.KardexMovimientoDTO;[m
+ import com.panaderia.migueltio.dto.KardexReporteDTO;[m
+[32m+[m[32mimport com.panaderia.migueltio.entity.MotivoAjuste;[m
+ import java.time.LocalDateTime;[m
+ import java.util.ArrayList;[m
+ import java.util.List;[m
+[36m@@ -173,6 +174,61 @@[m [mpublic class KardexService {[m
+         return guardado;[m
+     }[m
+ [m
+[32m+[m[32m    /**[m
+[32m+[m[32m     * Ajuste manual de inventario (sobrante, robo, merma): modifica el stock del producto y deja[m
+[32m+[m[32m     * en el Kardex un movimiento AJUSTE_ENTRADA (SOBRANTE) o AJUSTE_SALIDA (ROBO, MERMA).[m
+[32m+[m[32m     * El ajuste se valoriza al costo promedio vigente y NO lo modifica. Las salidas no pueden[m
+[32m+[m[32m     * dejar el stock en negativo. El motivo queda en referenciaTipo del movimiento.[m
+[32m+[m[32m     *[m
+[32m+[m[32m     * @return el movimiento de Kardex generado[m
+[32m+[m[32m     * @throws ResponseStatusException 404 si el producto no existe; 400 si la cantidad o el motivo[m
+[32m+[m[32m     *                                 son inválidos o si no hay stock suficiente para la salida[m
+[32m+[m[32m     */[m
+[32m+[m[32m    @Transactional[m
+[32m+[m[32m    public MovimientoKardex registrarAjuste(Long productoId, Integer cantidad, MotivoAjuste motivo) {[m
+[32m+[m[32m        Producto producto = productoRepository.findById(productoId)[m
+[32m+[m[32m                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,[m
+[32m+[m[32m                        "Producto no encontrado con ID: " + productoId));[m
+[32m+[m
+[32m+[m[32m        if (motivo == null) {[m
+[32m+[m[32m            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El motivo del ajuste es obligatorio");[m
+[32m+[m[32m        }[m
+[32m+[m[32m        if (cantidad == null || cantidad <= 0) {[m
+[32m+[m[32m            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,[m
+[32m+[m[32m                    "La cantidad del ajuste debe ser mayor a 0");[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        TipoMovimiento tipo = motivo.tipoMovimiento();[m
+[32m+[m[32m        int stockAnterior = producto.getStockActual() != null ? producto.getStockActual() : 0;[m
+[32m+[m
+[32m+[m[32m        if (!tipo.esEntrada() && stockAnterior < cantidad) {[m
+[32m+[m[32m            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,[m
+[32m+[m[32m                    "Stock insuficiente para '" + producto.getNombre() +[m
+[32m+[m[32m                            "'. Disponible: " + stockAnterior +[m
+[32m+[m[32m                            ", Ajuste solicitado: " + cantidad);[m
+[32m+[m[32m        }[m
+[32m+[m
+[32m+[m[32m        BigDecimal costoPromedio = producto.getCostoPromedio() != null[m
+[32m+[m[32m                ? producto.getCostoPromedio() : BigDecimal.ZERO;[m
+[32m+[m
+[32m+[m[32m        producto.setStockActual(tipo.esEntrada() ? stockAnterior + cantidad : stockAnterior - cantidad);[m
+[32m+[m[32m        Producto guardado = productoRepository.save(producto);[m
+[32m+[m
+[32m+[m[32m        return movimientoRepository.save(MovimientoKardex.builder()[m
+[32m+[m[32m                .producto(guardado)[m
+[32m+[m[32m                .fecha(LocalDateTime.now())[m
+[32m+[m[32m                .tipo(tipo)[m
+[32m+[m[32m                .cantidad(cantidad)[m
+[32m+[m[32m                .costoUnitario(costoPromedio)[m
+[32m+[m[32m                .costoTotal(costoPromedio.multiply(BigDecimal.valueOf(cantidad))[m
+[32m+[m[32m                        .setScale(ESCALA_COSTO, RoundingMode.HALF_UP))[m
+[32m+[m[32m                .stockAnterior(stockAnterior)[m
+[32m+[m[32m                .stockResultante(guardado.getStockActual())[m
+[32m+[m[32m                .costoPromedioResultante(costoPromedio)[m
+[32m+[m[32m                .referenciaTipo(motivo.name())[m
+[32m+[m[32m                .build());[m
+[32m+[m[32m    }[m
+[32m+[m
+     @Transactional(readOnly = true)[m
+     public List<MovimientoKardex> listarMovimientos(Long productoId) {[m
+         return movimientoRepository.findByProductoIdOrderByFechaDescIdDesc(productoId);[m
+[36m@@ -198,7 +254,7 @@[m [mpublic class KardexService {[m
+         int totalSalidas = 0;[m
+ [m
+         for (MovimientoKardex m : movimientos) {[m
+[31m-            boolean esEntrada = m.getTipo() == TipoMovimiento.ENTRADA;[m
+[32m+[m[32m            boolean esEntrada = m.getTipo().esEntrada();[m
+             if (esEntrada) {[m
+                 totalEntradas += m.getCantidad();[m
+             } else {[m
+[1mdiff --git a/backend-java/src/main/resources/schema.sql b/backend-java/src/main/resources/schema.sql[m
+[1mindex f0b9d77..21e0a27 100644[m
+[1m--- a/backend-java/src/main/resources/schema.sql[m
+[1m+++ b/backend-java/src/main/resources/schema.sql[m
+[36m@@ -22,6 +22,12 @@[m [mALTER TABLE productos ADD COLUMN IF NOT EXISTS costo_promedio NUMERIC(12, 4) NOT[m
+ -- Índices recomendados[m
+ CREATE INDEX IF NOT EXISTS idx_productos_categoria_id ON productos(categoria_id);[m
+ [m
+[32m+[m[32m-- Kardex: ajustes de inventario (tipos AJUSTE_ENTRADA / AJUSTE_SALIDA).[m
+[32m+[m[32m-- La tabla movimientos_kardex la crea Hibernate (ddl-auto=update), pero update NO ensancha una columna[m
+[32m+[m[32m-- ya existente ni cambia su CHECK; en bases creadas antes de los ajustes hay que ejecutar esto una vez.[m
+[32m+[m[32mALTER TABLE IF EXISTS movimientos_kardex ALTER COLUMN tipo TYPE VARCHAR(20);[m
+[32m+[m[32mALTER TABLE IF EXISTS movimientos_kardex DROP CONSTRAINT IF EXISTS movimientos_kardex_tipo_check;[m
+[32m+[m
+ -- Módulo: Ventas (PM-28 a PM-31)[m
+ CREATE TABLE IF NOT EXISTS ventas ([m
+     id BIGSERIAL PRIMARY KEY,[m
+[1mdiff --git a/backend-java/src/test/java/com/panaderia/migueltio/service/KardexServiceTest.java b/backend-java/src/test/java/com/panaderia/migueltio/service/KardexServiceTest.java[m
+[1mindex 86b87c9..dbf3330 100644[m
+[1m--- a/backend-java/src/test/java/com/panaderia/migueltio/service/KardexServiceTest.java[m
+[1m+++ b/backend-java/src/test/java/com/panaderia/migueltio/service/KardexServiceTest.java[m
+[36m@@ -10,6 +10,7 @@[m [mimport static org.mockito.Mockito.when;[m
+ import com.panaderia.migueltio.dto.KardexMovimientoDTO;[m
+ import com.panaderia.migueltio.dto.KardexReporteDTO;[m
+ import com.panaderia.migueltio.entity.Categoria;[m
+[32m+[m[32mimport com.panaderia.migueltio.entity.MotivoAjuste;[m
+ import com.panaderia.migueltio.entity.MovimientoKardex;[m
+ import com.panaderia.migueltio.entity.MovimientoKardex.TipoMovimiento;[m
+ import com.panaderia.migueltio.entity.Producto;[m
+[36m@@ -271,4 +272,138 @@[m [mclass KardexServiceTest {[m
+ [m
+         verify(movimientoRepository, never()).findByProductoIdOrderByFechaAscIdAsc(any());[m
+     }[m
+[32m+[m
+[32m+[m[32m    // ---------------------------------------------------------------- Ajustes de inventario[m
+[32m+[m
+[32m+[m[32m    private void stubGuardadoDeAjuste() {[m
+[32m+[m[32m        when(productoRepository.save(any(Producto.class))).thenAnswer(inv -> inv.getArgument(0));[m
+[32m+[m[32m        when(movimientoRepository.save(any(MovimientoKardex.class))).thenAnswer(inv -> inv.getArgument(0));[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @Test[m
+[32m+[m[32m    @DisplayName("registrarAjuste MERMA: resta stock y genera AJUSTE_SALIDA al costo promedio, sin cambiarlo")[m
+[32m+[m[32m    void ajusteMermaRestaStockYGeneraAjusteSalida() {[m
+[32m+[m[32m        Producto existente = producto(10, "5.00");[m
+[32m+[m[32m        when(productoRepository.findById(1L)).thenReturn(Optional.of(existente));[m
+[32m+[m[32m        stubGuardadoDeAjuste();[m
+[32m+[m
+[32m+[m[32m        MovimientoKardex mov = kardexService.registrarAjuste(1L, 3, MotivoAjuste.MERMA);[m
+[32m+[m
+[32m+[m[32m        assertThat(existente.getStockActual()).isEqualTo(7);[m
+[32m+[m[32m        assertThat(existente.getCostoPromedio()).isEqualByComparingTo("5.00");[m
+[32m+[m[32m        verify(productoRepository).save(existente);[m
+[32m+[m
+[32m+[m[32m        assertThat(mov.getTipo()).isEqualTo(TipoMovimiento.AJUSTE_SALIDA);[m
+[32m+[m[32m        assertThat(mov.getReferenciaTipo()).isEqualTo("MERMA");[m
+[32m+[m[32m        assertThat(mov.getProducto()).isSameAs(existente);[m
+[32m+[m[32m        assertThat(mov.getCantidad()).isEqualTo(3);[m
+[32m+[m[32m        assertThat(mov.getCostoUnitario()).isEqualByComparingTo("5.00");[m
+[32m+[m[32m        assertThat(mov.getCostoTotal()).isEqualByComparingTo("15.0000");[m
+[32m+[m[32m        assertThat(mov.getStockAnterior()).isEqualTo(10);[m
+[32m+[m[32m        assertThat(mov.getStockResultante()).isEqualTo(7);[m
+[32m+[m[32m        assertThat(mov.getCostoPromedioResultante()).isEqualByComparingTo("5.00");[m
+[32m+[m[32m        assertThat(mov.getFecha()).isNotNull();[m
+[32m+[m[32m        verify(movimientoRepository).save(mov);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @Test[m
+[32m+[m[32m    @DisplayName("registrarAjuste ROBO: también es AJUSTE_SALIDA y guarda el motivo")[m
+[32m+[m[32m    void ajusteRoboEsAjusteSalida() {[m
+[32m+[m[32m        Producto existente = producto(10, "5.00");[m
+[32m+[m[32m        when(productoRepository.findById(1L)).thenReturn(Optional.of(existente));[m
+[32m+[m[32m        stubGuardadoDeAjuste();[m
+[32m+[m
+[32m+[m[32m        MovimientoKardex mov = kardexService.registrarAjuste(1L, 10, MotivoAjuste.ROBO);[m
+[32m+[m
+[32m+[m[32m        assertThat(existente.getStockActual()).isZero();[m
+[32m+[m[32m        assertThat(mov.getTipo()).isEqualTo(TipoMovimiento.AJUSTE_SALIDA);[m
+[32m+[m[32m        assertThat(mov.getReferenciaTipo()).isEqualTo("ROBO");[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @Test[m
+[32m+[m[32m    @DisplayName("registrarAjuste SOBRANTE: suma stock y genera AJUSTE_ENTRADA sin cambiar el costo promedio")[m
+[32m+[m[32m    void ajusteSobranteSumaStockYGeneraAjusteEntrada() {[m
+[32m+[m[32m        Producto existente = producto(10, "5.00");[m
+[32m+[m[32m        when(productoRepository.findById(1L)).thenReturn(Optional.of(existente));[m
+[32m+[m[32m        stubGuardadoDeAjuste();[m
+[32m+[m
+[32m+[m[32m        MovimientoKardex mov = kardexService.registrarAjuste(1L, 4, MotivoAjuste.SOBRANTE);[m
+[32m+[m
+[32m+[m[32m        assertThat(existente.getStockActual()).isEqualTo(14);[m
+[32m+[m[32m        assertThat(existente.getCostoPromedio()).isEqualByComparingTo("5.00");[m
+[32m+[m[32m        assertThat(mov.getTipo()).isEqualTo(TipoMovimiento.AJUSTE_ENTRADA);[m
+[32m+[m[32m        assertThat(mov.getReferenciaTipo()).isEqualTo("SOBRANTE");[m
+[32m+[m[32m        assertThat(mov.getCostoTotal()).isEqualByComparingTo("20.0000");[m
+[32m+[m[32m        assertThat(mov.getStockAnterior()).isEqualTo(10);[m
+[32m+[m[32m        assertThat(mov.getStockResultante()).isEqualTo(14);[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @Test[m
+[32m+[m[32m    @DisplayName("registrarAjuste: una salida mayor al stock devuelve 400 y no modifica nada")[m
+[32m+[m[32m    void ajusteSalidaMayorAlStockSeRechaza() {[m
+[32m+[m[32m        Producto existente = producto(2, "5.00");[m
+[32m+[m[32m        when(productoRepository.findById(1L)).thenReturn(Optional.of(existente));[m
+[32m+[m
+[32m+[m[32m        assertThatThrownBy(() -> kardexService.registrarAjuste(1L, 3, MotivoAjuste.MERMA))[m
+[32m+[m[32m                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {[m
+[32m+[m[32m                    assertThat(ex.getStatusCode().value()).isEqualTo(400);[m
+[32m+[m[32m                    assertThat(ex.getReason()).contains("Stock insuficiente", "Harina", "Disponible: 2");[m
+[32m+[m[32m                });[m
+[32m+[m
+[32m+[m[32m        assertThat(existente.getStockActual()).isEqualTo(2);[m
+[32m+[m[32m        verify(productoRepository, never()).save(any());[m
+[32m+[m[32m        verify(movimientoRepository, never()).save(any());[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @Test[m
+[32m+[m[32m    @DisplayName("registrarAjuste: cantidad <= 0, motivo nulo o producto inexistente se rechazan")[m
+[32m+[m[32m    void ajusteDatosInvalidos() {[m
+[32m+[m[32m        when(productoRepository.findById(1L)).thenReturn(Optional.of(producto(10, "5.00")));[m
+[32m+[m[32m        when(productoRepository.findById(99L)).thenReturn(Optional.empty());[m
+[32m+[m
+[32m+[m[32m        assertThatThrownBy(() -> kardexService.registrarAjuste(1L, 0, MotivoAjuste.MERMA))[m
+[32m+[m[32m                .isInstanceOfSatisfying(ResponseStatusException.class,[m
+[32m+[m[32m                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(400));[m
+[32m+[m[32m        assertThatThrownBy(() -> kardexService.registrarAjuste(1L, 3, null))[m
+[32m+[m[32m                .isInstanceOfSatisfying(ResponseStatusException.class,[m
+[32m+[m[32m                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(400));[m
+[32m+[m[32m        assertThatThrownBy(() -> kardexService.registrarAjuste(99L, 3, MotivoAjuste.MERMA))[m
+[32m+[m[32m                .isInstanceOfSatisfying(ResponseStatusException.class,[m
+[32m+[m[32m                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(404));[m
+[32m+[m
+[32m+[m[32m        verify(productoRepository, never()).save(any());[m
+[32m+[m[32m        verify(movimientoRepository, never()).save(any());[m
+[32m+[m[32m    }[m
+[32m+[m
+[32m+[m[32m    @Test[m
+[32m+[m[32m    @DisplayName("obtenerReporte: los ajustes caen en columnas de entradas/salidas según su tipo y suman a los totales")[m
+[32m+[m[32m    void obtenerReporteIncluyeAjustes() {[m
+[32m+[m[32m        when(productoRepository.findById(1L)).thenReturn(Optional.of(producto(9, "5.0000")));[m
+[32m+[m[32m        when(movimientoRepository.findByProductoIdOrderByFechaAscIdAsc(1L)).thenReturn(List.of([m
+[32m+[m[32m                movimiento(1, TipoMovimiento.ENTRADA, 10, "5.0000", 10, "5.0000", "INGRESO", null),[m
+[32m+[m[32m                movimiento(2, TipoMovimiento.AJUSTE_SALIDA, 2, "5.0000", 8, "5.0000", "MERMA", null),[m
+[32m+[m[32m                movimiento(3, TipoMovimiento.AJUSTE_ENTRADA, 1, "5.0000", 9, "5.0000", "SOBRANTE", null)));[m
+[32m+[m
+[32m+[m[32m        KardexReporteDTO reporte = kardexService.obtenerReporte(1L);[m
+[32m+[m
+[32m+[m[32m        assertThat(reporte.getTotalEntradas()).isEqualTo(11);[m
+[32m+[m[32m        assertThat(reporte.getTotalSalidas()).isEqualTo(2);[m
+[32m+[m
+[32m+[m[32m        KardexMovimientoDTO merma = reporte.getMovimientos().get(1);[m
+[32m+[m[32m        assertThat(merma.getTipo()).isEqualTo("AJUSTE_SALIDA");[m
+[32m+[m[32m        assertThat(merma.getConcepto()).isEqualTo("MERMA");[m
+[32m+[m[32m        assertThat(merma.getSalidaCantidad()).isEqualTo(2);[m
+[32m+[m[32m        assertThat(merma.getSalidaCostoTotal()).isEqualByComparingTo("10.0000");[m
+[32m+[m[32m        assertThat(merma.getEntradaCantidad()).isNull();[m
+[32m+[m[32m        assertThat(merma.getSaldoCantidad()).isEqualTo(8);[m
+[32m+[m[32m        assertThat(merma.getSaldoCostoTotal()).isEqualByComparingTo("40.0000");[m
+[32m+[m
+[32m+[m[32m        KardexMovimientoDTO sobrante = reporte.getMovimientos().get(2);[m
+[32m+[m[32m        assertThat(sobrante.getTipo()).isEqualTo("AJUSTE_ENTRADA");[m
+[32m+[m[32m        assertThat(sobrante.getConcepto()).isEqualTo("SOBRANTE");[m
+[32m+[m[32m        assertThat(sobrante.getEntradaCantidad()).isEqualTo(1);[m
+[32m+[m[32m        assertThat(sobrante.getSalidaCantidad()).isNull();[m
+[32m+[m[32m        assertThat(sobrante.getSaldoCantidad()).isEqualTo(9);[m
+[32m+[m[32m        assertThat(sobrante.getSaldoCostoTotal()).isEqualByComparingTo("45.0000");[m
+[32m+[m[32m    }[m
+ }[m

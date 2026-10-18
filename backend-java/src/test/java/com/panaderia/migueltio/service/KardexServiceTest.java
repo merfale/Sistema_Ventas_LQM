@@ -10,6 +10,7 @@ import static org.mockito.Mockito.when;
 import com.panaderia.migueltio.dto.KardexMovimientoDTO;
 import com.panaderia.migueltio.dto.KardexReporteDTO;
 import com.panaderia.migueltio.entity.Categoria;
+import com.panaderia.migueltio.entity.MotivoAjuste;
 import com.panaderia.migueltio.entity.MovimientoKardex;
 import com.panaderia.migueltio.entity.MovimientoKardex.TipoMovimiento;
 import com.panaderia.migueltio.entity.Producto;
@@ -270,5 +271,139 @@ class KardexServiceTest {
                         ex -> assertThat(ex.getStatusCode().value()).isEqualTo(404));
 
         verify(movimientoRepository, never()).findByProductoIdOrderByFechaAscIdAsc(any());
+    }
+
+    // ---------------------------------------------------------------- Ajustes de inventario
+
+    private void stubGuardadoDeAjuste() {
+        when(productoRepository.save(any(Producto.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(movimientoRepository.save(any(MovimientoKardex.class))).thenAnswer(inv -> inv.getArgument(0));
+    }
+
+    @Test
+    @DisplayName("registrarAjuste MERMA: resta stock y genera AJUSTE_SALIDA al costo promedio, sin cambiarlo")
+    void ajusteMermaRestaStockYGeneraAjusteSalida() {
+        Producto existente = producto(10, "5.00");
+        when(productoRepository.findById(1L)).thenReturn(Optional.of(existente));
+        stubGuardadoDeAjuste();
+
+        MovimientoKardex mov = kardexService.registrarAjuste(1L, 3, MotivoAjuste.MERMA);
+
+        assertThat(existente.getStockActual()).isEqualTo(7);
+        assertThat(existente.getCostoPromedio()).isEqualByComparingTo("5.00");
+        verify(productoRepository).save(existente);
+
+        assertThat(mov.getTipo()).isEqualTo(TipoMovimiento.AJUSTE_SALIDA);
+        assertThat(mov.getReferenciaTipo()).isEqualTo("MERMA");
+        assertThat(mov.getProducto()).isSameAs(existente);
+        assertThat(mov.getCantidad()).isEqualTo(3);
+        assertThat(mov.getCostoUnitario()).isEqualByComparingTo("5.00");
+        assertThat(mov.getCostoTotal()).isEqualByComparingTo("15.0000");
+        assertThat(mov.getStockAnterior()).isEqualTo(10);
+        assertThat(mov.getStockResultante()).isEqualTo(7);
+        assertThat(mov.getCostoPromedioResultante()).isEqualByComparingTo("5.00");
+        assertThat(mov.getFecha()).isNotNull();
+        verify(movimientoRepository).save(mov);
+    }
+
+    @Test
+    @DisplayName("registrarAjuste ROBO: también es AJUSTE_SALIDA y guarda el motivo")
+    void ajusteRoboEsAjusteSalida() {
+        Producto existente = producto(10, "5.00");
+        when(productoRepository.findById(1L)).thenReturn(Optional.of(existente));
+        stubGuardadoDeAjuste();
+
+        MovimientoKardex mov = kardexService.registrarAjuste(1L, 10, MotivoAjuste.ROBO);
+
+        assertThat(existente.getStockActual()).isZero();
+        assertThat(mov.getTipo()).isEqualTo(TipoMovimiento.AJUSTE_SALIDA);
+        assertThat(mov.getReferenciaTipo()).isEqualTo("ROBO");
+    }
+
+    @Test
+    @DisplayName("registrarAjuste SOBRANTE: suma stock y genera AJUSTE_ENTRADA sin cambiar el costo promedio")
+    void ajusteSobranteSumaStockYGeneraAjusteEntrada() {
+        Producto existente = producto(10, "5.00");
+        when(productoRepository.findById(1L)).thenReturn(Optional.of(existente));
+        stubGuardadoDeAjuste();
+
+        MovimientoKardex mov = kardexService.registrarAjuste(1L, 4, MotivoAjuste.SOBRANTE);
+
+        assertThat(existente.getStockActual()).isEqualTo(14);
+        assertThat(existente.getCostoPromedio()).isEqualByComparingTo("5.00");
+        assertThat(mov.getTipo()).isEqualTo(TipoMovimiento.AJUSTE_ENTRADA);
+        assertThat(mov.getReferenciaTipo()).isEqualTo("SOBRANTE");
+        assertThat(mov.getCostoTotal()).isEqualByComparingTo("20.0000");
+        assertThat(mov.getStockAnterior()).isEqualTo(10);
+        assertThat(mov.getStockResultante()).isEqualTo(14);
+    }
+
+    @Test
+    @DisplayName("registrarAjuste: una salida mayor al stock devuelve 400 y no modifica nada")
+    void ajusteSalidaMayorAlStockSeRechaza() {
+        Producto existente = producto(2, "5.00");
+        when(productoRepository.findById(1L)).thenReturn(Optional.of(existente));
+
+        assertThatThrownBy(() -> kardexService.registrarAjuste(1L, 3, MotivoAjuste.MERMA))
+                .isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+                    assertThat(ex.getStatusCode().value()).isEqualTo(400);
+                    assertThat(ex.getReason()).contains("Stock insuficiente", "Harina", "Disponible: 2");
+                });
+
+        assertThat(existente.getStockActual()).isEqualTo(2);
+        verify(productoRepository, never()).save(any());
+        verify(movimientoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("registrarAjuste: cantidad <= 0, motivo nulo o producto inexistente se rechazan")
+    void ajusteDatosInvalidos() {
+        when(productoRepository.findById(1L)).thenReturn(Optional.of(producto(10, "5.00")));
+        when(productoRepository.findById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> kardexService.registrarAjuste(1L, 0, MotivoAjuste.MERMA))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(400));
+        assertThatThrownBy(() -> kardexService.registrarAjuste(1L, 3, null))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(400));
+        assertThatThrownBy(() -> kardexService.registrarAjuste(99L, 3, MotivoAjuste.MERMA))
+                .isInstanceOfSatisfying(ResponseStatusException.class,
+                        ex -> assertThat(ex.getStatusCode().value()).isEqualTo(404));
+
+        verify(productoRepository, never()).save(any());
+        verify(movimientoRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("obtenerReporte: los ajustes caen en columnas de entradas/salidas según su tipo y suman a los totales")
+    void obtenerReporteIncluyeAjustes() {
+        when(productoRepository.findById(1L)).thenReturn(Optional.of(producto(9, "5.0000")));
+        when(movimientoRepository.findByProductoIdOrderByFechaAscIdAsc(1L)).thenReturn(List.of(
+                movimiento(1, TipoMovimiento.ENTRADA, 10, "5.0000", 10, "5.0000", "INGRESO", null),
+                movimiento(2, TipoMovimiento.AJUSTE_SALIDA, 2, "5.0000", 8, "5.0000", "MERMA", null),
+                movimiento(3, TipoMovimiento.AJUSTE_ENTRADA, 1, "5.0000", 9, "5.0000", "SOBRANTE", null)));
+
+        KardexReporteDTO reporte = kardexService.obtenerReporte(1L);
+
+        assertThat(reporte.getTotalEntradas()).isEqualTo(11);
+        assertThat(reporte.getTotalSalidas()).isEqualTo(2);
+
+        KardexMovimientoDTO merma = reporte.getMovimientos().get(1);
+        assertThat(merma.getTipo()).isEqualTo("AJUSTE_SALIDA");
+        assertThat(merma.getConcepto()).isEqualTo("MERMA");
+        assertThat(merma.getSalidaCantidad()).isEqualTo(2);
+        assertThat(merma.getSalidaCostoTotal()).isEqualByComparingTo("10.0000");
+        assertThat(merma.getEntradaCantidad()).isNull();
+        assertThat(merma.getSaldoCantidad()).isEqualTo(8);
+        assertThat(merma.getSaldoCostoTotal()).isEqualByComparingTo("40.0000");
+
+        KardexMovimientoDTO sobrante = reporte.getMovimientos().get(2);
+        assertThat(sobrante.getTipo()).isEqualTo("AJUSTE_ENTRADA");
+        assertThat(sobrante.getConcepto()).isEqualTo("SOBRANTE");
+        assertThat(sobrante.getEntradaCantidad()).isEqualTo(1);
+        assertThat(sobrante.getSalidaCantidad()).isNull();
+        assertThat(sobrante.getSaldoCantidad()).isEqualTo(9);
+        assertThat(sobrante.getSaldoCostoTotal()).isEqualByComparingTo("45.0000");
     }
 }

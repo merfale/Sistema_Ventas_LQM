@@ -31,7 +31,18 @@ import lombok.NoArgsConstructor;
 @Builder
 public class MovimientoKardex {
 
-    public enum TipoMovimiento { ENTRADA, SALIDA }
+    /**
+     * ENTRADA / SALIDA: compras y ventas. AJUSTE_ENTRADA / AJUSTE_SALIDA: ajustes manuales
+     * de inventario (sobrantes, robos, mermas).
+     */
+    public enum TipoMovimiento {
+        ENTRADA, SALIDA, AJUSTE_ENTRADA, AJUSTE_SALIDA;
+
+        /** true si el movimiento suma existencias (ENTRADA o AJUSTE_ENTRADA). */
+        public boolean esEntrada() {
+            return this == ENTRADA || this == AJUSTE_ENTRADA;
+        }
+    }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -45,7 +56,7 @@ public class MovimientoKardex {
     private LocalDateTime fecha;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false, length = 10)
+    @Column(nullable = false, length = 20)
     private TipoMovimiento tipo;
 
     @Column(nullable = false)

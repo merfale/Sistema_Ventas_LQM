@@ -22,6 +22,12 @@ ALTER TABLE productos ADD COLUMN IF NOT EXISTS costo_promedio NUMERIC(12, 4) NOT
 -- Índices recomendados
 CREATE INDEX IF NOT EXISTS idx_productos_categoria_id ON productos(categoria_id);
 
+-- Kardex: ajustes de inventario (tipos AJUSTE_ENTRADA / AJUSTE_SALIDA).
+-- La tabla movimientos_kardex la crea Hibernate (ddl-auto=update), pero update NO ensancha una columna
+-- ya existente ni cambia su CHECK; en bases creadas antes de los ajustes hay que ejecutar esto una vez.
+ALTER TABLE IF EXISTS movimientos_kardex ALTER COLUMN tipo TYPE VARCHAR(20);
+ALTER TABLE IF EXISTS movimientos_kardex DROP CONSTRAINT IF EXISTS movimientos_kardex_tipo_check;
+
 -- Módulo: Ventas (PM-28 a PM-31)
 CREATE TABLE IF NOT EXISTS ventas (
     id BIGSERIAL PRIMARY KEY,

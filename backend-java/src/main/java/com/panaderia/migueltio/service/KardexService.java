@@ -13,6 +13,7 @@ import com.panaderia.migueltio.entity.MovimientoKardex.TipoMovimiento;
 import com.panaderia.migueltio.repository.MovimientoKardexRepository;
 import com.panaderia.migueltio.dto.KardexMovimientoDTO;
 import com.panaderia.migueltio.dto.KardexReporteDTO;
+import com.panaderia.migueltio.entity.MotivoAjuste;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -173,6 +174,61 @@ public class KardexService {
         return guardado;
     }
 
+    /**
+     * Ajuste manual de inventario (sobrante, robo, merma): modifica el stock del producto y deja
+     * en el Kardex un movimiento AJUSTE_ENTRADA (SOBRANTE) o AJUSTE_SALIDA (ROBO, MERMA).
+     * El ajuste se valoriza al costo promedio vigente y NO lo modifica. Las salidas no pueden
+     * dejar el stock en negativo. El motivo queda en referenciaTipo del movimiento.
+     *
+     * @return el movimiento de Kardex generado
+     * @throws ResponseStatusException 404 si el producto no existe; 400 si la cantidad o el motivo
+     *                                 son inválidos o si no hay stock suficiente para la salida
+     */
+    @Transactional
+    public MovimientoKardex registrarAjuste(Long productoId, Integer cantidad, MotivoAjuste motivo) {
+        Producto producto = productoRepository.findById(productoId)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Producto no encontrado con ID: " + productoId));
+
+        if (motivo == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "El motivo del ajuste es obligatorio");
+        }
+        if (cantidad == null || cantidad <= 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "La cantidad del ajuste debe ser mayor a 0");
+        }
+
+        TipoMovimiento tipo = motivo.tipoMovimiento();
+        int stockAnterior = producto.getStockActual() != null ? producto.getStockActual() : 0;
+
+        if (!tipo.esEntrada() && stockAnterior < cantidad) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Stock insuficiente para '" + producto.getNombre() +
+                            "'. Disponible: " + stockAnterior +
+                            ", Ajuste solicitado: " + cantidad);
+        }
+
+        BigDecimal costoPromedio = producto.getCostoPromedio() != null
+                ? producto.getCostoPromedio() : BigDecimal.ZERO;
+
+        producto.setStockActual(tipo.esEntrada() ? stockAnterior + cantidad : stockAnterior - cantidad);
+        Producto guardado = productoRepository.save(producto);
+
+        return movimientoRepository.save(MovimientoKardex.builder()
+                .producto(guardado)
+                .fecha(LocalDateTime.now())
+                .tipo(tipo)
+                .cantidad(cantidad)
+                .costoUnitario(costoPromedio)
+                .costoTotal(costoPromedio.multiply(BigDecimal.valueOf(cantidad))
+                        .setScale(ESCALA_COSTO, RoundingMode.HALF_UP))
+                .stockAnterior(stockAnterior)
+                .stockResultante(guardado.getStockActual())
+                .costoPromedioResultante(costoPromedio)
+                .referenciaTipo(motivo.name())
+                .build());
+    }
+
     @Transactional(readOnly = true)
     public List<MovimientoKardex> listarMovimientos(Long productoId) {
         return movimientoRepository.findByProductoIdOrderByFechaDescIdDesc(productoId);
@@ -198,7 +254,7 @@ public class KardexService {
         int totalSalidas = 0;
 
         for (MovimientoKardex m : movimientos) {
-            boolean esEntrada = m.getTipo() == TipoMovimiento.ENTRADA;
+            boolean esEntrada = m.getTipo().esEntrada();
             if (esEntrada) {
                 totalEntradas += m.getCantidad();
             } else {
