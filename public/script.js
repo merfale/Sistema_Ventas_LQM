@@ -1,20 +1,48 @@
 // ==========================================
-// 1. LÓGICA DEL MENÚ LATERAL
+// 1. LÓGICA DEL MENÚ LATERAL Y NAVEGACIÓN
 // ==========================================
 const enlaces = document.querySelectorAll('.sidebar nav a');
 
 enlaces.forEach(function(enlace) {
-    enlace.addEventListener('click', function() {
-        // Quitamos la selección anterior
-        enlaces.forEach(function(item) {
-            item.classList.remove('activo');
+    enlace.addEventListener('click', function(e) {
+        enlaces.forEach(item => item.classList.remove('activo'));
+        enlace.classList.add('activo');
+
+        const destino = enlace.getAttribute('href');
+
+        const secciones = ['inicio', 'productos', 'seccionVentas', 'inventario', 'seccionClientes', 'seccionReportes', 'seccionConfiguracion'];
+        secciones.forEach(id => {
+            const el = document.getElementById(id) || document.querySelector('.' + id);
+            if (el) el.style.display = 'none';
         });
 
-        // Marcamos la opción seleccionada
-        enlace.classList.add('activo');
+        if (destino === '#ventas') {
+            const secVentas = document.getElementById('seccionVentas');
+            if (secVentas) secVentas.style.display = 'block';
+            inicializarPOS();
+        } else if (destino === '#productos') {
+            const secProd = document.getElementById('productos');
+            if (secProd) secProd.style.display = 'block';
+            cargarProductos();
+        } else if (destino === '#inventario') {
+            const secInv = document.getElementById('inventario');
+            if (secInv) secInv.style.display = 'block';
+            cargarDropdownActivos();
+        } else if (destino === '#clientes') {
+            const secCli = document.getElementById('seccionClientes');
+            if (secCli) secCli.style.display = 'block';
+        } else if (destino === '#reportes') {
+            const secRep = document.getElementById('seccionReportes');
+            if (secRep) secRep.style.display = 'block';
+        } else if (destino === '#configuracion') {
+            const secConf = document.getElementById('seccionConfiguracion');
+            if (secConf) secConf.style.display = 'block';
+        } else {
+            const secInicio = document.getElementById('inicio');
+            if (secInicio) secInicio.style.display = 'block';
+        }
     });
 });
-
 
 // ==========================================
 // 2. LÓGICA DE LA TABLA DE PRODUCTOS
@@ -24,11 +52,11 @@ const mensaje = document.getElementById('mensaje');
 const btnActualizar = document.getElementById('btnActualizar');
 
 async function cargarProductos() {
+    if (!mensaje || !tablaProductos) return;
     mensaje.textContent = 'Cargando productos...';
     tablaProductos.innerHTML = '';
 
     try {
-        // Consultar el GET de productos
         const respuesta = await fetch('/api/productos');
 
         if (!respuesta.ok) {
@@ -36,11 +64,7 @@ async function cargarProductos() {
         }
 
         const datos = await respuesta.json();
-
-        // Aceptar una lista directa o una lista dentro de "productos"
-        const productos = Array.isArray(datos)
-            ? datos
-            : datos.productos;
+        const productos = Array.isArray(datos) ? datos : datos.productos;
 
         if (!Array.isArray(productos)) {
             throw new Error('La respuesta no contiene una lista de productos');
@@ -51,7 +75,6 @@ async function cargarProductos() {
             return;
         }
 
-        // Llenar la tabla con los datos obtenidos
         productos.forEach(function(producto) {
             const fila = document.createElement('tr');
 
@@ -63,21 +86,18 @@ async function cargarProductos() {
 
             const precio = document.createElement('td');
             precio.textContent = producto.precio != null
-                ? 'S/ ' + producto.precio
+                ? 'S/ ' + Number(producto.precio).toFixed(2)
                 : '-';
 
             const stock = document.createElement('td');
-            stock.textContent = producto.stock ?? '-';
+            stock.textContent = producto.stockActual ?? producto.stock_actual ?? producto.stock ?? 0;
 
-// ESTO ES LO NUEVO: Botón editar en la tabla
             const acciones = document.createElement('td');
             const btnEditar = document.createElement('button');
             btnEditar.textContent = 'Editar';
             btnEditar.className = 'btn-editar';
             btnEditar.addEventListener('click', () => abrirModal(producto));
             acciones.appendChild(btnEditar);
-
-
 
             fila.appendChild(codigo);
             fila.appendChild(nombre);
@@ -88,17 +108,18 @@ async function cargarProductos() {
             tablaProductos.appendChild(fila);
         });
 
-        // Mensaje de éxito
         mensaje.textContent = 'Productos cargados: ' + productos.length;
 
     } catch (error) {
-        mensaje.textContent = 'Error al cargar los productos. Revisa el GET de la API.';
+        mensaje.textContent = 'Error al cargar los productos. Revisa la consola y la API.';
         console.error(error);
     }
 }
 
 // Evento para el botón de actualizar
-btnActualizar.addEventListener('click', cargarProductos);
+if (btnActualizar) {
+    btnActualizar.addEventListener('click', cargarProductos);
+}
 
 // Consultar los productos automáticamente al abrir el panel
 cargarProductos();
@@ -114,6 +135,7 @@ const modalTitulo = document.getElementById('modalTitulo');
 
 // Abrir el modal (sirve para Nuevo y para Editar)
 function abrirModal(producto = null) {
+    if (!modalProducto) return;
     modalProducto.style.display = 'flex'; // Muestra el modal
 
     if (producto) {
@@ -123,7 +145,7 @@ function abrirModal(producto = null) {
         document.getElementById('productoCodigo').value = producto.codigo ?? '';
         document.getElementById('productoNombre').value = producto.nombre ?? '';
         document.getElementById('productoPrecio').value = producto.precio ?? '';
-        document.getElementById('productoStock').value = producto.stock ?? '';
+        document.getElementById('productoStock').value = producto.stockActual ?? producto.stock_actual ?? producto.stock ?? '';
     } else {
         // MODO NUEVO: Limpiar el formulario
         modalTitulo.textContent = 'Nuevo Producto';
@@ -134,11 +156,11 @@ function abrirModal(producto = null) {
 
 // Cerrar el modal
 function cerrarModal() {
-    modalProducto.style.display = 'none';
+    if (modalProducto) modalProducto.style.display = 'none';
 }
 
-btnNuevo.addEventListener('click', () => abrirModal());
-btnCerrarModal.addEventListener('click', cerrarModal);
+if (btnNuevo) btnNuevo.addEventListener('click', () => abrirModal());
+if (btnCerrarModal) btnCerrarModal.addEventListener('click', cerrarModal);
 
 // Cerrar si se hace clic fuera de la caja blanca
 window.addEventListener('click', (event) => {
@@ -148,44 +170,51 @@ window.addEventListener('click', (event) => {
 });
 
 // Enviar los datos del formulario (POST o PUT)
-formProducto.addEventListener('submit', async (e) => {
-    e.preventDefault(); // Evita que recargue la página
+if (formProducto) {
+    formProducto.addEventListener('submit', async (e) => {
+        e.preventDefault(); // Evita que recargue la página
 
-    const id = document.getElementById('productoId').value;
+        const id = document.getElementById('productoId').value;
+        const categoriaSelect = document.getElementById('productoCategoria');
+        const categoriaId = categoriaSelect ? parseInt(categoriaSelect.value) : 1;
 
-    // Armamos el objeto con los datos del form
-    const productoData = {
-        codigo: document.getElementById('productoCodigo').value,
-        nombre: document.getElementById('productoNombre').value,
-        precio: parseFloat(document.getElementById('productoPrecio').value),
-        stock: parseInt(document.getElementById('productoStock').value)
-    };
+        // Armamos el objeto con los datos del form
+        const productoData = {
+            codigo: document.getElementById('productoCodigo').value,
+            nombre: document.getElementById('productoNombre').value,
+            precio: parseFloat(document.getElementById('productoPrecio').value),
+            stockActual: parseInt(document.getElementById('productoStock').value),
+            categoria: {
+                id: categoriaId
+            }
+        };
 
-    // Si hay un ID, es Editar (PUT). Si no hay ID, es Nuevo (POST).
-    const metodo = id ? 'PUT' : 'POST';
-    const url = id ? `/api/productos/${id}` : '/api/productos';
+        // Si hay un ID, es Editar (PUT). Si no hay ID, es Nuevo (POST).
+        const metodo = id ? 'PUT' : 'POST';
+        const url = id ? `/api/productos/${id}` : '/api/productos';
 
-    try {
-        const respuesta = await fetch(url, {
-            method: metodo,
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(productoData)
-        });
+        try {
+            const respuesta = await fetch(url, {
+                method: metodo,
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(productoData)
+            });
 
-        if (!respuesta.ok) {
-            throw new Error(`Error al ${id ? 'editar' : 'crear'} el producto`);
+            if (!respuesta.ok) {
+                throw new Error(`Error al ${id ? 'editar' : 'crear'} el producto`);
+            }
+
+            cerrarModal();
+            cargarProductos(); // Refrescamos la tabla para ver los cambios
+
+        } catch (error) {
+            alert('Ocurrió un error. Revisa la consola y tu backend.');
+            console.error(error);
         }
-
-        cerrarModal();
-        cargarProductos(); // Refrescamos la tabla para ver los cambios
-
-    } catch (error) {
-        alert('Ocurrió un error. Revisa la consola y tu backend.');
-        console.error(error);
-    }
-});
+    });
+}
 
 // ==========================================
 // 4. LÓGICA DE PUNTO DE VENTA (POS) - PM-68 a PM-71
@@ -196,7 +225,7 @@ let carritoPOS = [];
 let productosCatalogoPOS = [];
 
 // Elementos del DOM
-const seccionInicio = document.getElementById('inicio');
+const seccionInicio = document.getElementById('inicio'); 
 const seccionProductos = document.querySelector('.productos');
 const seccionVentas = document.getElementById('seccionVentas');
 
@@ -254,7 +283,7 @@ function renderizarCatalogoPOS(lista) {
     lista.forEach(p => {
         const fila = document.createElement('tr');
         
-        const stockActual = p.stock_actual ?? p.stock ?? 0;
+        const stockActual = p.stockActual ?? p.stock_actual ?? p.stock ?? 0;
         const estaAgotado = stockActual <= 0;
 
         fila.innerHTML = `
@@ -278,19 +307,21 @@ function renderizarCatalogoPOS(lista) {
 }
 
 // Filtrar catálogo con el buscador
-posBuscador.addEventListener('input', (e) => {
-    const texto = e.target.value.toLowerCase();
-    const filtrados = productosCatalogoPOS.filter(p => 
-        (p.nombre && p.nombre.toLowerCase().includes(texto)) ||
-        (p.codigo && p.codigo.toLowerCase().includes(texto))
-    );
-    renderizarCatalogoPOS(filtrados);
-});
+if (posBuscador) {
+    posBuscador.addEventListener('input', (e) => {
+        const texto = e.target.value.toLowerCase();
+        const filtrados = productosCatalogoPOS.filter(p => 
+            (p.nombre && p.nombre.toLowerCase().includes(texto)) ||
+            (p.codigo && p.codigo.toLowerCase().includes(texto))
+        );
+        renderizarCatalogoPOS(filtrados);
+    });
+}
 
 // PM-70: Lógica del Carrito en Memoria
 function agregarAlCarritoPOS(producto) {
     const itemExistente = carritoPOS.find(item => item.id === producto.id);
-    const stockDisponible = producto.stock_actual ?? producto.stock ?? 0;
+    const stockDisponible = producto.stockActual ?? producto.stock_actual ?? producto.stock ?? 0;
 
     if (itemExistente) {
         if (itemExistente.cantidad + 1 > stockDisponible) {
@@ -312,6 +343,7 @@ function agregarAlCarritoPOS(producto) {
 }
 
 function renderizarCarritoPOS() {
+    if (!posTablaCarrito) return;
     posTablaCarrito.innerHTML = '';
     let total = 0;
 
@@ -360,10 +392,13 @@ function renderizarCarritoPOS() {
         posTablaCarrito.appendChild(fila);
     });
 
-    posTotalPagar.textContent = `S/ ${total.toFixed(2)}`;
+    if (posTotalPagar) {
+        posTotalPagar.textContent = `S/ ${total.toFixed(2)}`;
+    }
 }
 
 // PM-71: Conectar el botón Pagar al POST de Ventas
+if(btnPagarPOS) {
 btnPagarPOS.addEventListener('click', async () => {
     if (carritoPOS.length === 0) {
         alert('Agrega al menos un producto al carrito para realizar la venta.');
@@ -393,7 +428,7 @@ btnPagarPOS.addEventListener('click', async () => {
             throw new Error(errorData.mensaje || errorData.message || 'Error al procesar la venta. Verifique el stock.');
         }
 
-        const ventaRealizada = await respuesta.json();
+        await respuesta.json();
         alert('✅ ¡Venta registrada exitosamente!');
 
         // Limpiar carrito y recargar catálogo de productos
@@ -406,7 +441,7 @@ btnPagarPOS.addEventListener('click', async () => {
         console.error('Error al procesar la venta:', error);
     }
 });
-
+}
 
 // ==========================================
 // 5. LÓGICA DEL SELECTOR (DROPDOWN) DE PRODUCTOS ACTIVOS
@@ -428,17 +463,11 @@ async function cargarDropdownActivos() {
         // Limpiamos el texto de "Cargando..."
         selector.innerHTML = '<option value="">-- Elige un producto --</option>';
 
-        // FILTRO: Solo productos con stock mayor a 0 (Activos)
-        const productosActivos = productos.filter(p => {
-            const stockActual = p.stock_actual ?? p.stock ?? 0;
-            return stockActual > 0;
-        });
-
-        // Llenamos el dropdown con los que pasaron el filtro
-        productosActivos.forEach(p => {
+        productos.forEach(p => {
+            const stock = p.stockActual ?? p.stock_actual ?? p.stock ?? 0;
             const opcion = document.createElement('option');
-            opcion.value = p.id ?? p.codigo; // El valor que se envía al backend
-            opcion.textContent = `${p.nombre} - S/ ${(p.precio || 0).toFixed(2)}`; // Lo que lee el usuario
+            opcion.value = p.id ?? p.codigo;
+            opcion.textContent = `${p.nombre} (Stock actual: ${stock}) - S/ ${(p.precio || 0).toFixed(2)}`;
             selector.appendChild(opcion);
         });
 
@@ -460,27 +489,31 @@ const contenedorKardex = document.getElementById('contenedorKardex');
 const tablaKardexBody = document.getElementById('tablaKardexBody');
 
 // El evento 'change' se dispara cuando eliges una opción distinta en el dropdown
+if (dropdownProductos) {
 dropdownProductos.addEventListener('change', async (event) => {
     // Obtenemos el ID del producto que acabamos de seleccionar
     const idSeleccionado = event.target.value;
 
     // Si el usuario vuelve a la opción vacía "-- Elige un producto --", ocultamos la tabla
     if (!idSeleccionado) {
-        contenedorKardex.style.display = 'none';
+        if (contenedorKardex) contenedorKardex.style.display = 'none';
         return;
     }
 
     try {
         // Mostramos la tarjeta del Kardex con un mensaje de carga
-        contenedorKardex.style.display = 'block';
-        tablaKardexBody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Cargando historial...</td></tr>';
+        if (contenedorKardex) contenedorKardex.style.display = 'block';
+        if (tablaKardexBody) {
+            tablaKardexBody.innerHTML = '<tr><td colspan="4" style="text-align:center;">Cargando historial...</td></tr>';
+        }
 
         // Disparamos la petición GET al backend (Ajusta la URL a la que use tu Java/Node)
-        const respuesta = await fetch(`/api/kardex/producto/${idSeleccionado}`);
+        const respuesta = await fetch(`/api/kardex/${idSeleccionado}`);
 
         if (!respuesta.ok) throw new Error('Error al traer el Kardex desde el servidor');
 
-        const movimientos = await respuesta.json();
+        const reporteKardex = await respuesta.json();
+        const movimientos = reporteKardex.movimientos || [];
 
         // Limpiamos la tabla
         tablaKardexBody.innerHTML = '';
@@ -497,18 +530,40 @@ dropdownProductos.addEventListener('change', async (event) => {
                     // CORRECCIÓN 1: Ahora usamos 'ENTRADA' en vez de 'INGRESO'
                     const tipoColor = mov.tipo === 'ENTRADA' ? 'green' : (mov.tipo === 'SALIDA' ? 'red' : 'black');
 
-                    // CORRECCIÓN 2: Usamos mov.referenciaTipo en vez de mov.detalle
-                    fila.innerHTML = `
-                        <td>${new Date(mov.fecha).toLocaleString()}</td>
-                        <td style="color: ${tipoColor}; font-weight: bold;">${mov.tipo}</td>
-                        <td>${mov.cantidad}</td>
-                        <td>${mov.referenciaTipo || '-'} ${mov.referenciaId ? '(ID: ' + mov.referenciaId + ')' : ''}</td>
-                    `;
-                    tablaKardexBody.appendChild(fila);
-                });
+                    // Formato de fecha
+                const fechaFormateada = mov.fecha ? new Date(mov.fecha).toLocaleString() : '-';
+
+                // Entradas
+                const entCant = mov.entradaCantidad != null ? mov.entradaCantidad : '-';
+                const entVal = mov.entradaCostoTotal != null ? `S/ ${Number(mov.entradaCostoTotal).toFixed(2)}` : '-';
+
+                // Salidas
+                const salCant = mov.salidaCantidad != null ? mov.salidaCantidad : '-';
+                const salVal = mov.salidaCostoTotal != null ? `S/ ${Number(mov.salidaCostoTotal).toFixed(2)}` : '-';
+
+                // Saldos
+                const saldCant = mov.saldoCantidad != null ? mov.saldoCantidad : '-';
+                const saldVal = mov.saldoCostoTotal != null ? `S/ ${Number(mov.saldoCostoTotal).toFixed(2)}` : '-';
+
+                fila.innerHTML = `
+                    <td>${fechaFormateada}</td>
+                    <td><strong>${mov.concepto || mov.tipo || '-'}</strong></td>
+                    <td style="color: green; background-color: #f1f8e9;">${entCant}</td>
+                    <td style="color: green; background-color: #f1f8e9;">${entVal}</td>
+                    <td style="color: red; background-color: #ffebee;">${salCant}</td>
+                    <td style="color: red; background-color: #ffebee;">${salVal}</td>
+                    <td style="font-weight: bold; color: #1565c0; background-color: #e3f2fd;">${saldCant}</td>
+                    <td style="font-weight: bold; color: #1565c0; background-color: #e3f2fd;">${saldVal}</td>
+                `;
+
+                tablaKardexBody.appendChild(fila);
+            });
 
     } catch (error) {
         console.error('Error al cargar el Kardex:', error);
-        tablaKardexBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:red;">Error al conectar. Verifica la ruta en el backend.</td></tr>';
+        if (tablaKardexBody) {
+                tablaKardexBody.innerHTML = '<tr><td colspan="4" style="text-align:center; color:red;">Error al conectar. Verifica la ruta en el backend.</td></tr>';
+            }
     }
 });
+}
