@@ -49,3 +49,14 @@ CREATE TABLE IF NOT EXISTS venta_detalles (
 
 CREATE INDEX IF NOT EXISTS idx_venta_detalles_venta_id ON venta_detalles(venta_id);
 CREATE INDEX IF NOT EXISTS idx_venta_detalles_producto_id ON venta_detalles(producto_id);
+
+-- Módulo: Clientes
+CREATE TABLE IF NOT EXISTS clientes (
+    id BIGSERIAL PRIMARY KEY,
+    nombre VARCHAR(120) NOT NULL,
+    documento VARCHAR(30) UNIQUE,
+    telefono VARCHAR(30),
+    email VARCHAR(120),
+    direccion VARCHAR(200),
+    fecha_registro TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);

@@ -236,7 +236,8 @@ body {
 }
 
 /* Botones */
-#btnActualizar {
+#btnActualizar,
+#btnActualizarClientes {
     background: #75452f;
     color: white;
     border: none;
@@ -246,7 +247,8 @@ body {
     transition: background 0.15s ease;
 }
 
-#btnActualizar:hover:not(:disabled) {
+#btnActualizar:hover:not(:disabled),
+#btnActualizarClientes:hover:not(:disabled) {
     background: #5c3523;
 }
 
@@ -287,6 +289,32 @@ button:disabled {
 
 .btn-editar:hover {
     background: #bf7f1f;
+}
+
+.btn-peligro {
+    background: #c62828;
+    color: #fff;
+    border: none;
+    padding: 6px 10px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.btn-peligro:hover {
+    background: #a31f1f;
+}
+
+.celda-acciones {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+}
+
+.texto-estado-tabla {
+    color: #666;
+    margin-bottom: 10px;
+    font-size: 14px;
 }
 
 /* Tablas */

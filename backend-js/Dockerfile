@@ -7,8 +7,8 @@ WORKDIR /app
 # Copiamos primero los archivos de configuración de paquetes
 COPY package*.json ./
 
-# Instalamos las dependencias de Node (Express, pg, etc.)
-RUN npm install
+# Instalamos solo dependencias de producción de forma determinista y rápida
+RUN npm ci --omit=dev
 
 # Copiamos el resto del código fuente (index.js, etc.)
 COPY . .

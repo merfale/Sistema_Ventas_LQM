@@ -75,6 +75,9 @@ function navegarA(destino, actualizarHash = true) {
         cargarCategoriasSelect();
     } else if (destinoValido === '#ventas') {
         inicializarPOS();
+        cargarClientesDatalist();
+    } else if (destinoValido === '#clientes') {
+        cargarClientes();
     } else if (destinoValido === '#inventario') {
         cargarDropdownActivos();
     } else if (destinoValido === '#reportes') {
@@ -343,11 +346,19 @@ window.addEventListener('click', (event) => {
     if (event.target === modalProducto) {
         cerrarModal();
     }
+    if (event.target === modalCliente) {
+        cerrarModalCliente();
+    }
 });
 
 window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && modalProducto && modalProducto.style.display === 'flex') {
-        cerrarModal();
+    if (event.key === 'Escape') {
+        if (modalProducto && modalProducto.style.display === 'flex') {
+            cerrarModal();
+        }
+        if (modalCliente && modalCliente.style.display === 'flex') {
+            cerrarModalCliente();
+        }
     }
 });
 
@@ -979,6 +990,232 @@ if (formNuevaCategoria) {
                 msgEl.style.color = '#c62828';
                 msgEl.textContent = `❌ ${error.message}`;
             }
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    });
+}
+
+// ==========================================
+// 9. MÓDULO DE CLIENTES (CRUD + AUTOCOMPLETE POS)
+// ==========================================
+const tablaClientes = document.getElementById('tablaClientes');
+const mensajeClientes = document.getElementById('mensajeClientes');
+const filtroClientes = document.getElementById('filtroClientes');
+const btnActualizarClientes = document.getElementById('btnActualizarClientes');
+const btnNuevoCliente = document.getElementById('btnNuevoCliente');
+const modalCliente = document.getElementById('modalCliente');
+const btnCerrarModalCliente = document.getElementById('btnCerrarModalCliente');
+const formCliente = document.getElementById('formCliente');
+const modalClienteTitulo = document.getElementById('modalClienteTitulo');
+let clientesCache = [];
+
+function actualizarDatalistClientesPOS(lista) {
+    const datalist = document.getElementById('listaClientesPOS');
+    if (!datalist) return;
+    datalist.innerHTML = '';
+    lista.forEach(c => {
+        const opt = document.createElement('option');
+        opt.value = c.nombre;
+        datalist.appendChild(opt);
+    });
+}
+
+async function cargarClientesDatalist() {
+    try {
+        const respuesta = await fetch('/api/clientes');
+        if (!respuesta.ok) return;
+        const datos = await respuesta.json();
+        clientesCache = Array.isArray(datos) ? datos : [];
+        actualizarDatalistClientesPOS(clientesCache);
+    } catch (error) {
+        console.error('Error cargando clientes para POS:', error);
+    }
+}
+
+function renderizarTablaClientes(lista) {
+    if (!tablaClientes || !mensajeClientes) return;
+    tablaClientes.innerHTML = '';
+
+    if (lista.length === 0) {
+        tablaClientes.innerHTML = '<tr><td colspan="6" class="celda-vacia">No hay clientes registrados que coincidan.</td></tr>';
+        mensajeClientes.textContent = clientesCache.length === 0
+            ? 'No hay clientes registrados todavía.'
+            : `Mostrando 0 de ${clientesCache.length} clientes`;
+        return;
+    }
+
+    lista.forEach(cliente => {
+        const fila = document.createElement('tr');
+
+        const tdId = document.createElement('td');
+        tdId.textContent = cliente.id ?? '-';
+
+        const tdNombre = document.createElement('td');
+        tdNombre.textContent = cliente.nombre ?? '-';
+
+        const tdDoc = document.createElement('td');
+        tdDoc.textContent = cliente.documento || '-';
+
+        const tdTel = document.createElement('td');
+        tdTel.textContent = cliente.telefono || '-';
+
+        const tdEmail = document.createElement('td');
+        tdEmail.textContent = cliente.email || '-';
+
+        const tdAcciones = document.createElement('td');
+        tdAcciones.className = 'celda-acciones';
+
+        const btnEditar = document.createElement('button');
+        btnEditar.type = 'button';
+        btnEditar.textContent = 'Editar';
+        btnEditar.className = 'btn-editar';
+        btnEditar.addEventListener('click', () => abrirModalCliente(cliente));
+
+        const btnEliminar = document.createElement('button');
+        btnEliminar.type = 'button';
+        btnEliminar.textContent = 'Eliminar';
+        btnEliminar.className = 'btn-peligro';
+        btnEliminar.addEventListener('click', () => eliminarCliente(cliente));
+
+        tdAcciones.appendChild(btnEditar);
+        tdAcciones.appendChild(btnEliminar);
+
+        fila.appendChild(tdId);
+        fila.appendChild(tdNombre);
+        fila.appendChild(tdDoc);
+        fila.appendChild(tdTel);
+        fila.appendChild(tdEmail);
+        fila.appendChild(tdAcciones);
+
+        tablaClientes.appendChild(fila);
+    });
+
+    mensajeClientes.textContent = lista.length === clientesCache.length
+        ? `Clientes registrados: ${clientesCache.length}`
+        : `Mostrando ${lista.length} de ${clientesCache.length} clientes`;
+}
+
+function aplicarFiltroClientes() {
+    const texto = (filtroClientes?.value || '').trim().toLowerCase();
+    if (!texto) {
+        renderizarTablaClientes(clientesCache);
+        return;
+    }
+    const filtrados = clientesCache.filter(c =>
+        (c.nombre && c.nombre.toLowerCase().includes(texto)) ||
+        (c.documento && c.documento.toLowerCase().includes(texto)) ||
+        (c.telefono && c.telefono.toLowerCase().includes(texto)) ||
+        (c.email && c.email.toLowerCase().includes(texto))
+    );
+    renderizarTablaClientes(filtrados);
+}
+
+async function cargarClientes() {
+    if (!tablaClientes || !mensajeClientes) return;
+    mensajeClientes.textContent = 'Cargando clientes...';
+    tablaClientes.innerHTML = '';
+
+    try {
+        const respuesta = await fetch('/api/clientes');
+        if (!respuesta.ok) {
+            throw new Error(await extraerMensajeError(respuesta, 'No se pudieron obtener los clientes'));
+        }
+        const datos = await respuesta.json();
+        clientesCache = Array.isArray(datos) ? datos : [];
+        actualizarDatalistClientesPOS(clientesCache);
+        aplicarFiltroClientes();
+    } catch (error) {
+        mensajeClientes.textContent = 'Error al cargar los clientes.';
+        console.error(error);
+    }
+}
+
+function abrirModalCliente(cliente = null) {
+    if (!modalCliente) return;
+
+    if (cliente) {
+        modalClienteTitulo.textContent = 'Editar Cliente';
+        document.getElementById('clienteId').value = cliente.id ?? '';
+        document.getElementById('clienteNombre').value = cliente.nombre ?? '';
+        document.getElementById('clienteDocumento').value = cliente.documento ?? '';
+        document.getElementById('clienteTelefono').value = cliente.telefono ?? '';
+        document.getElementById('clienteEmail').value = cliente.email ?? '';
+        document.getElementById('clienteDireccion').value = cliente.direccion ?? '';
+    } else {
+        modalClienteTitulo.textContent = 'Nuevo Cliente';
+        formCliente?.reset();
+        document.getElementById('clienteId').value = '';
+    }
+
+    modalCliente.style.display = 'flex';
+    document.getElementById('clienteNombre')?.focus();
+}
+
+function cerrarModalCliente() {
+    if (modalCliente) modalCliente.style.display = 'none';
+}
+
+async function eliminarCliente(cliente) {
+    if (!confirm(`¿Seguro que deseas eliminar al cliente "${cliente.nombre}"?`)) {
+        return;
+    }
+
+    try {
+        const respuesta = await fetch(`/api/clientes/${encodeURIComponent(cliente.id)}`, {
+            method: 'DELETE'
+        });
+        if (!respuesta.ok) {
+            throw new Error(await extraerMensajeError(respuesta, 'No se pudo eliminar el cliente'));
+        }
+        mostrarToast(`Cliente "${cliente.nombre}" eliminado.`, 'ok');
+        await cargarClientes();
+    } catch (error) {
+        mostrarToast(error.message, 'error');
+        console.error(error);
+    }
+}
+
+if (btnActualizarClientes) btnActualizarClientes.addEventListener('click', cargarClientes);
+if (btnNuevoCliente) btnNuevoCliente.addEventListener('click', () => abrirModalCliente());
+if (btnCerrarModalCliente) btnCerrarModalCliente.addEventListener('click', cerrarModalCliente);
+if (filtroClientes) filtroClientes.addEventListener('input', aplicarFiltroClientes);
+
+if (formCliente) {
+    formCliente.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnGuardarCliente');
+        const id = document.getElementById('clienteId').value;
+
+        const payload = {
+            nombre: document.getElementById('clienteNombre').value.trim(),
+            documento: document.getElementById('clienteDocumento').value.trim() || null,
+            telefono: document.getElementById('clienteTelefono').value.trim() || null,
+            email: document.getElementById('clienteEmail').value.trim() || null,
+            direccion: document.getElementById('clienteDireccion').value.trim() || null
+        };
+
+        const metodo = id ? 'PUT' : 'POST';
+        const url = id ? `/api/clientes/${encodeURIComponent(id)}` : '/api/clientes';
+
+        if (btn) btn.disabled = true;
+        try {
+            const respuesta = await fetch(url, {
+                method: metodo,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!respuesta.ok) {
+                throw new Error(await extraerMensajeError(respuesta, `Error al ${id ? 'actualizar' : 'registrar'} el cliente`));
+            }
+
+            cerrarModalCliente();
+            mostrarToast(`Cliente ${id ? 'actualizado' : 'registrado'} correctamente.`, 'ok');
+            await cargarClientes();
+        } catch (error) {
+            mostrarToast(error.message, 'error');
+            console.error(error);
         } finally {
             if (btn) btn.disabled = false;
         }

@@ -1,0 +1,55 @@
+services:
+  backend-java:
+    build:
+      context: ./backend-java
+      dockerfile: Dockerfile
+    container_name: panaderia-backend-java
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:postgresql://149.56.97.211:5461/panaderia-miguelito-db}
+      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-billy-serrucho}
+      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-BZCFTBjrFsT3q1p8TNkc}
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/ >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 25s
+    restart: unless-stopped
+
+  backend-js:
+    build:
+      context: ./backend-js
+      dockerfile: Dockerfile
+    container_name: panaderia-backend-js
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      JAVA_BACKEND_URL: http://backend-java:8080
+    volumes:
+      - ./public:/public:ro
+    depends_on:
+      backend-java:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:3000/api/health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  frontend:
+    image: nginx:alpine
+    container_name: panaderia-frontend
+    ports:
+      - "8081:80"
+    volumes:
+      - ./public:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on:
+      backend-js:
+        condition: service_healthy
+    restart: unless-stopped

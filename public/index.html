@@ -168,7 +168,8 @@
                                 <h3>Ítems de la Venta</h3>
                                 <div class="campo" style="margin-top: 10px;">
                                     <label for="posCliente">Cliente (opcional):</label>
-                                    <input type="text" id="posCliente" placeholder="Público General" maxlength="120">
+                                    <input type="text" id="posCliente" list="listaClientesPOS" placeholder="Público General" maxlength="120">
+                                    <datalist id="listaClientesPOS"></datalist>
                                 </div>
                                 <div class="tabla-contenedor pos-tabla-carrito-scroll">
                                     <table class="tabla-compacta">
@@ -206,10 +207,38 @@
                     <div class="productos-titulo">
                         <div>
                             <h2>👥 Gestión de Clientes</h2>
-                            <p>Módulo para el registro y consulta de clientes habituales.</p>
+                            <p>Registra, edita y consulta los clientes frecuentes de la panadería</p>
+                        </div>
+                        <div class="acciones-grupo">
+                            <button type="button" id="btnActualizarClientes">Actualizar</button>
+                            <button type="button" id="btnNuevoCliente" class="btn-primario">Nuevo Cliente</button>
                         </div>
                     </div>
-                    <p class="texto-secundario">Próximamente podrás administrar cuentas y pedidos frecuentes desde esta vista. Por ahora puedes registrar el nombre del cliente directamente en cada venta desde el módulo de <strong>Ventas</strong>.</p>
+
+                    <div class="filtros-barra">
+                        <input type="search" id="filtroClientes" class="pos-input-buscar"
+                            placeholder="Buscar por nombre, documento, teléfono o correo..." aria-label="Filtrar clientes">
+                    </div>
+
+                    <p id="mensajeClientes" class="texto-estado-tabla">Cargando clientes...</p>
+
+                    <div class="tabla-contenedor">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nombre</th>
+                                    <th>Documento</th>
+                                    <th>Teléfono</th>
+                                    <th>Correo</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaClientes">
+                                <!-- JavaScript agregará los clientes aquí -->
+                            </tbody>
+                        </table>
+                    </div>
                 </section>
 
                 <!-- 5. SECCIÓN INVENTARIO -->
@@ -409,6 +438,41 @@
                 </div>
 
                 <button type="submit" id="btnGuardarProducto" class="btn-primario btn-guardar">Guardar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- MODAL DE CLIENTE (NUEVO / EDITAR) -->
+    <div id="modalCliente" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalClienteTitulo">
+        <div class="modal-contenido">
+            <button type="button" class="cerrar" id="btnCerrarModalCliente" aria-label="Cerrar modal de cliente">&times;</button>
+            <h2 id="modalClienteTitulo">Nuevo Cliente</h2>
+
+            <form id="formCliente">
+                <input type="hidden" id="clienteId">
+
+                <div class="campo">
+                    <label for="clienteNombre">Nombre completo:</label>
+                    <input type="text" id="clienteNombre" maxlength="120" placeholder="Ej. María López" required>
+                </div>
+                <div class="campo">
+                    <label for="clienteDocumento">Documento (DNI / RUC):</label>
+                    <input type="text" id="clienteDocumento" maxlength="30" placeholder="Opcional">
+                </div>
+                <div class="campo">
+                    <label for="clienteTelefono">Teléfono:</label>
+                    <input type="tel" id="clienteTelefono" maxlength="30" placeholder="Ej. 999 888 777">
+                </div>
+                <div class="campo">
+                    <label for="clienteEmail">Correo electrónico:</label>
+                    <input type="email" id="clienteEmail" maxlength="120" placeholder="Opcional">
+                </div>
+                <div class="campo">
+                    <label for="clienteDireccion">Dirección:</label>
+                    <input type="text" id="clienteDireccion" maxlength="200" placeholder="Opcional">
+                </div>
+
+                <button type="submit" id="btnGuardarCliente" class="btn-primario btn-guardar">Guardar Cliente</button>
             </form>
         </div>
     </div>

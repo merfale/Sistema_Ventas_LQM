@@ -162,6 +162,33 @@ async function getKardex(idProducto) {
   return response.data;
 }
 
+/**
+ * Gestión de Clientes
+ */
+async function getClientes() {
+  const response = await httpClient.get('/api/clientes');
+  return response.data;
+}
+
+async function getClienteById(id) {
+  const response = await httpClient.get(`/api/clientes/${encodeURIComponent(id)}`);
+  return response.data;
+}
+
+async function crearCliente(clienteData) {
+  const response = await httpClient.post('/api/clientes', clienteData);
+  return response.data;
+}
+
+async function actualizarCliente(id, clienteData) {
+  const response = await httpClient.put(`/api/clientes/${encodeURIComponent(id)}`, clienteData);
+  return response.data;
+}
+
+async function eliminarCliente(id) {
+  await httpClient.delete(`/api/clientes/${encodeURIComponent(id)}`);
+}
+
 module.exports = {
   httpClient,
   JAVA_BACKEND_URL,
@@ -179,5 +206,10 @@ module.exports = {
   getVentaById,
   registrarIngreso,
   registrarAjuste,
-  getKardex
+  getKardex,
+  getClientes,
+  getClienteById,
+  crearCliente,
+  actualizarCliente,
+  eliminarCliente
 };

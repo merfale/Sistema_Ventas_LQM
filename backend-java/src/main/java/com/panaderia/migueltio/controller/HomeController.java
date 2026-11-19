@@ -20,6 +20,7 @@ public class HomeController {
         Map<String, String> endpoints = new LinkedHashMap<>();
         endpoints.put("Listar Categorías", "/api/categorias");
         endpoints.put("Listar Productos", "/api/productos");
+        endpoints.put("Gestionar Clientes", "/api/clientes");
         endpoints.put("Crear y Listar Ventas", "/api/ventas");
         response.put("endpointsDisponibles", endpoints);
 

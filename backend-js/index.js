@@ -160,6 +160,52 @@ app.get('/api/kardex/:idProducto', async (req, res) => {
   }
 });
 
+// Clientes
+app.get('/api/clientes', async (req, res) => {
+  try {
+    const clientes = await javaClient.getClientes();
+    res.json(clientes);
+  } catch (error) {
+    handleError(res, error, 'Error al obtener clientes desde el backend Java');
+  }
+});
+
+app.get('/api/clientes/:id', async (req, res) => {
+  try {
+    const cliente = await javaClient.getClienteById(req.params.id);
+    res.json(cliente);
+  } catch (error) {
+    handleError(res, error, `Error al obtener cliente ${req.params.id}`);
+  }
+});
+
+app.post('/api/clientes', async (req, res) => {
+  try {
+    const nuevoCliente = await javaClient.crearCliente(req.body);
+    res.status(201).json(nuevoCliente);
+  } catch (error) {
+    handleError(res, error, 'Error al registrar cliente en backend Java');
+  }
+});
+
+app.put('/api/clientes/:id', async (req, res) => {
+  try {
+    const actualizado = await javaClient.actualizarCliente(req.params.id, req.body);
+    res.json(actualizado);
+  } catch (error) {
+    handleError(res, error, `Error al actualizar cliente ${req.params.id}`);
+  }
+});
+
+app.delete('/api/clientes/:id', async (req, res) => {
+  try {
+    await javaClient.eliminarCliente(req.params.id);
+    res.status(204).end();
+  } catch (error) {
+    handleError(res, error, `Error al eliminar cliente ${req.params.id}`);
+  }
+});
+
 // Fallback para cualquier otra ruta bajo /api hacia el backend Spring Boot
 app.use('/api', async (req, res) => {
   try {

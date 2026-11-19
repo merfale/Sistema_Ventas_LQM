@@ -17,6 +17,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -119,5 +120,49 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.totalEntradas").value(10))
                 .andExpect(jsonPath("$.totalSalidas").value(2))
                 .andExpect(jsonPath("$.movimientos.length()").value(2));
+    }
+
+    @Test
+    @DisplayName("CRUD /api/clientes: crear, listar, actualizar, evitar documento duplicado (409) y eliminar")
+    void crudClientesCompleto() throws Exception {
+        String docUnico = "DNI" + System.nanoTime();
+
+        MvcResult createdRes = mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"  María López  \",\"documento\":\"" + docUnico + "\",\"telefono\":\"999888777\",\"email\":\"maria@example.com\",\"direccion\":\"Av. Panaderos 123\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nombre").value("María López"))
+                .andExpect(jsonPath("$.documento").value(docUnico))
+                .andReturn();
+
+        long clienteId = objectMapper.readTree(createdRes.getResponse().getContentAsString()).get("id").asLong();
+
+        // Documento duplicado -> 409
+        mockMvc.perform(post("/api/clientes")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Otro Cliente\",\"documento\":\"" + docUnico.toLowerCase() + "\"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensaje").exists());
+
+        // Actualizar cliente -> 200
+        mockMvc.perform(put("/api/clientes/" + clienteId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"María López Quispe\",\"documento\":\"" + docUnico + "\",\"telefono\":\"911222333\",\"email\":\"maria.lopez@example.com\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("María López Quispe"))
+                .andExpect(jsonPath("$.telefono").value("911222333"));
+
+        // Obtener por ID -> 200
+        mockMvc.perform(get("/api/clientes/" + clienteId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("María López Quispe"));
+
+        // Eliminar -> 204 y luego 404
+        mockMvc.perform(delete("/api/clientes/" + clienteId))
+                .andExpect(status().isNoContent());
+
+        mockMvc.perform(get("/api/clientes/" + clienteId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensaje").exists());
     }
 }
