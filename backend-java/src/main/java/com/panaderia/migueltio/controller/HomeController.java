@@ -15,7 +15,7 @@ public class HomeController {
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("aplicacion", "Panadería Miguelito - Backend Spring Boot");
         response.put("estado", "ONLINE");
-        response.put("baseDeDatos", "PostgreSQL (159.195.235.224:5461/panaderia-miguelito-db)");
+        response.put("baseDeDatos", "PostgreSQL (149.56.97.211:5461/panaderia-miguelito-db)");
         
         Map<String, String> endpoints = new LinkedHashMap<>();
         endpoints.put("Listar Categorías", "/api/categorias");

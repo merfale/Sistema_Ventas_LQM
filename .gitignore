@@ -5,7 +5,7 @@ yarn-debug.log*
 yarn-error.log*
 
 # Archivos de entorno y credenciales
-.env
+
 .env.local
 
 # Archivos de compilación de Java (para cuando Stiben trabaje en el back)
