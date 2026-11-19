@@ -19,6 +19,7 @@ import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.ColumnDefault;
 
 /**
  * Entidad Producto (PM-17, PM-18)
@@ -59,7 +60,8 @@ public class Producto {
      */
     @Builder.Default
     @DecimalMin(value = "0.00", message = "El costo promedio no puede ser negativo")
-    @Column(name = "costo_promedio", nullable = false, columnDefinition = "NUMERIC(12,4) DEFAULT 0")
+    @Column(name = "costo_promedio", nullable = false, precision = 12, scale = 4)
+    @ColumnDefault("0")
     private BigDecimal costoPromedio = BigDecimal.ZERO;
 
     /**

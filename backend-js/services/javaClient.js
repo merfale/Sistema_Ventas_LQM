@@ -39,7 +39,7 @@ async function getCategorias() {
  * @returns {Promise<Object>} Categoría encontrada
  */
 async function getCategoriaById(id) {
-  const response = await httpClient.get(`/api/categorias/${id}`);
+  const response = await httpClient.get(`/api/categorias/${encodeURIComponent(id)}`);
   return response.data;
 }
 
@@ -68,7 +68,7 @@ async function getProductos() {
  * @returns {Promise<Object>} Producto encontrado
  */
 async function getProductoById(id) {
-  const response = await httpClient.get(`/api/productos/${id}`);
+  const response = await httpClient.get(`/api/productos/${encodeURIComponent(id)}`);
   return response.data;
 }
 
@@ -78,7 +78,7 @@ async function getProductoById(id) {
  * @returns {Promise<Array>} Lista de productos de la categoría
  */
 async function getProductosByCategoria(categoriaId) {
-  const response = await httpClient.get(`/api/productos/categoria/${categoriaId}`);
+  const response = await httpClient.get(`/api/productos/categoria/${encodeURIComponent(categoriaId)}`);
   return response.data;
 }
 
@@ -89,6 +89,17 @@ async function getProductosByCategoria(categoriaId) {
  */
 async function crearProducto(productoData) {
   const response = await httpClient.post('/api/productos', productoData);
+  return response.data;
+}
+
+/**
+ * Actualiza un producto existente en Spring Boot
+ * @param {number|string} id
+ * @param {Object} productoData { nombre, precio, stockActual, categoria: { id } }
+ * @returns {Promise<Object>} Producto actualizado
+ */
+async function actualizarProducto(id, productoData) {
+  const response = await httpClient.put(`/api/productos/${encodeURIComponent(id)}`, productoData);
   return response.data;
 }
 
@@ -117,7 +128,37 @@ async function getVentas() {
  * @returns {Promise<Object>} Datos y detalles de la venta
  */
 async function getVentaById(id) {
-  const response = await httpClient.get(`/api/ventas/${id}`);
+  const response = await httpClient.get(`/api/ventas/${encodeURIComponent(id)}`);
+  return response.data;
+}
+
+/**
+ * Registra un ingreso de compra al almacén (actualiza stock, costo promedio y Kardex)
+ * @param {Object} ingresoData { productoId, cantidadIngresada, precioCompra }
+ * @returns {Promise<Object>} Resumen del ingreso registrado
+ */
+async function registrarIngreso(ingresoData) {
+  const response = await httpClient.post('/api/ingresos', ingresoData);
+  return response.data;
+}
+
+/**
+ * Registra un ajuste manual de inventario (SOBRANTE, ROBO, MERMA)
+ * @param {Object} ajusteData { productoId, cantidad, motivo }
+ * @returns {Promise<Object>} Movimiento de ajuste registrado
+ */
+async function registrarAjuste(ajusteData) {
+  const response = await httpClient.post('/api/ajustes-inventario', ajusteData);
+  return response.data;
+}
+
+/**
+ * Obtiene el reporte analítico del Kardex para un producto
+ * @param {number|string} idProducto
+ * @returns {Promise<Object>} Reporte Kardex
+ */
+async function getKardex(idProducto) {
+  const response = await httpClient.get(`/api/kardex/${encodeURIComponent(idProducto)}`);
   return response.data;
 }
 
@@ -132,7 +173,11 @@ module.exports = {
   getProductoById,
   getProductosByCategoria,
   crearProducto,
+  actualizarProducto,
   crearVenta,
   getVentas,
-  getVentaById
+  getVentaById,
+  registrarIngreso,
+  registrarAjuste,
+  getKardex
 };

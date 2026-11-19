@@ -20,7 +20,7 @@
 
             <p class="menu-titulo">MENÚ PRINCIPAL</p>
 
-            <nav>
+            <nav aria-label="Navegación principal">
                 <a href="#inicio" class="activo">🏠 Inicio</a>
                 <a href="#productos">🍞 Productos</a>
                 <a href="#ventas">🛒 Ventas</a>
@@ -46,7 +46,7 @@
                 </div>
 
                 <div class="usuario">
-                    <span>🔔</span>
+                    <span aria-hidden="true">🔔</span>
                     <div class="avatar">A</div>
                     <div>
                         <strong>Administrador</strong>
@@ -61,31 +61,34 @@
                 <!-- 1. SECCIÓN INICIO -->
                 <section id="inicio" class="seccion-modulo">
                     <h1>¡Bienvenido a Miguelito!</h1>
-                    <p>Administra tu panadería desde un solo lugar.</p>
+                    <p class="subtitulo-seccion">Administra tu panadería desde un solo lugar.</p>
 
                     <section class="tarjetas">
-                        <article class="tarjeta">
-                            <span>🍞</span>
+                        <article class="tarjeta tarjeta-clickable" data-destino="#productos" tabindex="0" role="button">
+                            <span class="tarjeta-icono" aria-hidden="true">🍞</span>
                             <h3>Productos</h3>
-                            <p>Gestiona los productos.</p>
+                            <p>Gestiona el catálogo y precios.</p>
+                            <small id="resumenProductos" class="resumen-kpi">Cargando...</small>
                         </article>
 
-                        <article class="tarjeta">
-                            <span>🛒</span>
+                        <article class="tarjeta tarjeta-clickable" data-destino="#ventas" tabindex="0" role="button">
+                            <span class="tarjeta-icono" aria-hidden="true">🛒</span>
                             <h3>Ventas</h3>
-                            <p>Consulta las ventas.</p>
+                            <p>Caja / Punto de Venta en tiempo real.</p>
+                            <small id="resumenVentas" class="resumen-kpi">Cargando...</small>
                         </article>
 
-                        <article class="tarjeta">
-                            <span>📦</span>
+                        <article class="tarjeta tarjeta-clickable" data-destino="#inventario" tabindex="0" role="button">
+                            <span class="tarjeta-icono" aria-hidden="true">📦</span>
                             <h3>Inventario</h3>
-                            <p>Controla las existencias.</p>
+                            <p>Ingresos, ajustes y Kardex valorizado.</p>
+                            <small id="resumenStockBajo" class="resumen-kpi">Cargando...</small>
                         </article>
                     </section>
 
                     <section class="bienvenida">
                         <h2>Panel principal</h2>
-                        <p>Este espacio estará disponible para mostrar información general de la panadería.</p>
+                        <p>Selecciona cualquier tarjeta superior o usa el menú lateral para gestionar productos, registrar ventas, controlar inventario o revisar reportes.</p>
                     </section>
                 </section>
 
@@ -96,10 +99,15 @@
                             <h2>Productos</h2>
                             <p>Lista de productos de la panadería</p>
                         </div>
-                        <div>
-                            <button id="btnActualizar">Actualizar</button>
-                            <button id="btnNuevo" class="btn-primario">Nuevo Producto</button>
+                        <div class="acciones-grupo">
+                            <button type="button" id="btnActualizar">Actualizar</button>
+                            <button type="button" id="btnNuevo" class="btn-primario">Nuevo Producto</button>
                         </div>
+                    </div>
+
+                    <div class="filtros-barra">
+                        <input type="search" id="filtroProductos" class="pos-input-buscar"
+                            placeholder="Filtrar por ID, nombre o categoría..." aria-label="Filtrar productos">
                     </div>
 
                     <p id="mensaje">Cargando productos...</p>
@@ -108,8 +116,9 @@
                         <table>
                             <thead>
                                 <tr>
-                                    <th>Código</th>
+                                    <th>ID</th>
                                     <th>Nombre</th>
+                                    <th>Categoría</th>
                                     <th>Precio</th>
                                     <th>Stock</th>
                                     <th>Acciones</th>
@@ -126,15 +135,15 @@
                 <section id="seccionVentas" class="seccion-modulo pos-seccion" style="display: none;">
                     <div class="pos-header">
                         <h2>🛒 Caja / Punto de Venta</h2>
-                        <p>Realiza ventas y descuenta stock en tiempo real</p>
+                        <p class="subtitulo-seccion">Realiza ventas y descuenta stock en tiempo real</p>
                     </div>
 
                     <div class="pos-layout">
                         <!-- Lado Izquierdo: Buscador y Lista de Productos -->
                         <div class="pos-catalogo">
                             <h3>Buscador de Productos</h3>
-                            <input type="text" id="posBuscador" class="pos-input-buscar"
-                                placeholder="Buscar por código o nombre...">
+                            <input type="search" id="posBuscador" class="pos-input-buscar"
+                                placeholder="Buscar por ID o nombre..." aria-label="Buscar productos en caja">
 
                             <div class="tabla-contenedor pos-tabla-scroll">
                                 <table>
@@ -157,8 +166,12 @@
                         <div class="pos-carrito">
                             <div class="pos-carrito-contenido">
                                 <h3>Ítems de la Venta</h3>
+                                <div class="campo" style="margin-top: 10px;">
+                                    <label for="posCliente">Cliente (opcional):</label>
+                                    <input type="text" id="posCliente" placeholder="Público General" maxlength="120">
+                                </div>
                                 <div class="tabla-contenedor pos-tabla-carrito-scroll">
-                                    <table>
+                                    <table class="tabla-compacta">
                                         <thead>
                                             <tr>
                                                 <th>Item</th>
@@ -180,7 +193,7 @@
                                     <span>TOTAL:</span>
                                     <span id="posTotalPagar">S/ 0.00</span>
                                 </div>
-                                <button id="btnPagarPOS" class="btn-primario btn-pagar">
+                                <button type="button" id="btnPagarPOS" class="btn-primario btn-pagar">
                                     💳 Pagar y Confirmar Venta
                                 </button>
                             </div>
@@ -189,9 +202,14 @@
                 </section>
 
                 <!-- 4. SECCIÓN CLIENTES -->
-                <section id="seccionClientes" class="seccion-modulo" style="display: none;">
-                    <h2>👥 Gestión de Clientes</h2>
-                    <p>Módulo para el registro y consulta de clientes habituales.</p>
+                <section id="seccionClientes" class="seccion-modulo productos" style="display: none;">
+                    <div class="productos-titulo">
+                        <div>
+                            <h2>👥 Gestión de Clientes</h2>
+                            <p>Módulo para el registro y consulta de clientes habituales.</p>
+                        </div>
+                    </div>
+                    <p class="texto-secundario">Próximamente podrás administrar cuentas y pedidos frecuentes desde esta vista. Por ahora puedes registrar el nombre del cliente directamente en cada venta desde el módulo de <strong>Ventas</strong>.</p>
                 </section>
 
                 <!-- 5. SECCIÓN INVENTARIO -->
@@ -199,55 +217,95 @@
                     <div class="productos-titulo">
                         <div>
                             <h2>📦 Gestión de Inventario</h2>
-                            <p>Registra la entrada de nuevos lotes al almacén</p>
+                            <p>Registra ingresos de compras, ajustes manuales y consulta el Kardex valorizado</p>
                         </div>
                     </div>
 
-                    <div class="tarjeta" style="max-width: 500px; margin-top: 20px;">
-                        <h3>Ingresar nuevo stock</h3>
-                        <p style="margin-bottom: 15px; font-size: 14px;">Usa este formulario para sumar unidades a los productos existentes.</p>
+                    <div class="inventario-grid">
+                        <div class="tarjeta">
+                            <h3>Ingresar nuevo stock (Compra)</h3>
+                            <p class="tarjeta-desc">Suma unidades al almacén y recalcula el costo promedio ponderado.</p>
 
-                        <form id="formIngresoStock">
-                            <div class="campo">
-                                <label for="selectorProductosActivos">Selecciona un Producto Activo:</label>
-                                <select id="selectorProductosActivos" class="pos-input-buscar" style="padding: 10px; border-radius: 5px; width: 100%; border: 1px solid #ccc;">
-                                    <option value="">-- Cargando productos... --</option>
-                                </select>
-                            </div>
+                            <form id="formIngresoStock">
+                                <div class="campo">
+                                    <label for="selectorProductosActivos">Selecciona un Producto Activo:</label>
+                                    <select id="selectorProductosActivos" required>
+                                        <option value="">-- Cargando productos... --</option>
+                                    </select>
+                                </div>
 
-                            <div class="campo">
-                                <label>Cantidad horneada / a ingresar:</label>
-                                <input type="number" id="cantidadIngreso" min="1" placeholder="Ej. 50" style="padding: 10px; border-radius: 5px; border: 1px solid #ccc; width: 100%;" required>
-                            </div>
+                                <div class="campo">
+                                    <label for="cantidadIngreso">Cantidad horneada / a ingresar:</label>
+                                    <input type="number" id="cantidadIngreso" min="1" step="1" placeholder="Ej. 50" required>
+                                </div>
 
-                            <button type="submit" class="btn-primario" style="margin-top: 20px; width: 100%;">Guardar Ingreso</button>
-                        </form>
+                                <div class="campo">
+                                    <label for="precioCompraIngreso">Costo unitario de compra (S/):</label>
+                                    <input type="number" id="precioCompraIngreso" min="0" step="0.01" placeholder="Ej. 1.50" required>
+                                </div>
+
+                                <button type="submit" id="btnGuardarIngreso" class="btn-primario btn-full">Guardar Ingreso</button>
+                                <p id="mensajeIngreso" class="estado-msg" role="status" aria-live="polite"></p>
+                            </form>
+                        </div>
+
+                        <div class="tarjeta">
+                            <h3>Ajuste Manual de Inventario</h3>
+                            <p class="tarjeta-desc">Registra sobrantes (suma stock) o robos/mermas (resta stock) en el Kardex.</p>
+
+                            <form id="formAjusteInventario">
+                                <div class="campo">
+                                    <label for="selectorProductoAjuste">Producto:</label>
+                                    <select id="selectorProductoAjuste" required>
+                                        <option value="">-- Cargando productos... --</option>
+                                    </select>
+                                </div>
+
+                                <div class="campo">
+                                    <label for="motivoAjuste">Motivo del ajuste:</label>
+                                    <select id="motivoAjuste" required>
+                                        <option value="MERMA">MERMA (Salida - vencido/dañado)</option>
+                                        <option value="ROBO">ROBO (Salida - sustracción)</option>
+                                        <option value="SOBRANTE">SOBRANTE (Entrada - exceso encontrado)</option>
+                                    </select>
+                                </div>
+
+                                <div class="campo">
+                                    <label for="cantidadAjuste">Cantidad:</label>
+                                    <input type="number" id="cantidadAjuste" min="1" step="1" placeholder="Ej. 5" required>
+                                </div>
+
+                                <button type="submit" id="btnGuardarAjuste" class="btn-primario btn-full">Registrar Ajuste</button>
+                                <p id="mensajeAjuste" class="estado-msg" role="status" aria-live="polite"></p>
+                            </form>
+                        </div>
                     </div>
 
                     <!-- Contenedor para mostrar el Kardex Analítico -->
-                    <div id="contenedorKardex" class="tarjeta" style="margin-top: 20px; display: none; overflow-x: auto;">
+                    <div id="contenedorKardex" class="tarjeta kardex-panel" style="display: none;">
                         <h3>📋 Kardex Analítico</h3>
-                        <p style="margin-bottom: 15px; font-size: 14px; color: #777;">
-                            Control de inventario valorizado.
+                        <p class="tarjeta-desc">
+                            Control de inventario valorizado (Costo Promedio Ponderado).
                         </p>
+                        <div id="kardexResumen" class="kardex-resumen"></div>
 
                         <div class="tabla-contenedor">
-                            <table style="min-width: 700px; text-align: center;">
+                            <table class="tabla-kardex">
                                 <thead>
                                     <tr>
-                                        <th rowspan="2" style="vertical-align: middle;">Fecha</th>
-                                        <th rowspan="2" style="vertical-align: middle;">Concepto</th>
-                                        <th colspan="2" style="background-color: #e8f5e9;">Entradas</th>
-                                        <th colspan="2" style="background-color: #ffebee;">Salidas</th>
-                                        <th colspan="2" style="background-color: #e3f2fd;">Saldo</th>
+                                        <th rowspan="2">Fecha</th>
+                                        <th rowspan="2">Concepto</th>
+                                        <th colspan="2" class="th-entrada">Entradas</th>
+                                        <th colspan="2" class="th-salida">Salidas</th>
+                                        <th colspan="2" class="th-saldo">Saldo</th>
                                     </tr>
                                     <tr>
-                                        <th style="background-color: #e8f5e9;">Unid.</th>
-                                        <th style="background-color: #e8f5e9;">Valor Total</th>
-                                        <th style="background-color: #ffebee;">Unid.</th>
-                                        <th style="background-color: #ffebee;">Valor Total</th>
-                                        <th style="background-color: #e3f2fd;">Unid.</th>
-                                        <th style="background-color: #e3f2fd;">Valor Total</th>
+                                        <th class="th-entrada">Unid.</th>
+                                        <th class="th-entrada">Valor Total</th>
+                                        <th class="th-salida">Unid.</th>
+                                        <th class="th-salida">Valor Total</th>
+                                        <th class="th-saldo">Unid.</th>
+                                        <th class="th-saldo">Valor Total</th>
                                     </tr>
                                 </thead>
                                 <tbody id="tablaKardexBody">
@@ -259,15 +317,58 @@
                 </section>
 
                 <!-- 6. SECCIÓN REPORTES -->
-                <section id="seccionReportes" class="seccion-modulo" style="display: none;">
-                    <h2>📊 Reportes y Estadísticas</h2>
-                    <p>Módulo para ver reportes de ventas del día y productos más vendidos.</p>
+                <section id="seccionReportes" class="seccion-modulo productos" style="display: none;">
+                    <div class="productos-titulo">
+                        <div>
+                            <h2>📊 Reportes y Ventas Recientes</h2>
+                            <p>Historial de ventas registradas y totales acumulados</p>
+                        </div>
+                        <div class="acciones-grupo">
+                            <button type="button" id="btnActualizarReportes" class="btn-primario">Actualizar</button>
+                        </div>
+                    </div>
+
+                    <div id="resumenReportes" class="kardex-resumen"></div>
+
+                    <div class="tabla-contenedor">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>ID Venta</th>
+                                    <th>Fecha</th>
+                                    <th>Cliente</th>
+                                    <th>Ítems</th>
+                                    <th>Total</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tablaReportesVentas">
+                                <!-- Se llena dinámicamente con JS -->
+                            </tbody>
+                        </table>
+                    </div>
                 </section>
 
                 <!-- 7. SECCIÓN CONFIGURACIÓN -->
-                <section id="seccionConfiguracion" class="seccion-modulo" style="display: none;">
-                    <h2>⚙️ Configuración del Sistema</h2>
-                    <p>Ajustes generales de la aplicación y parámetros de usuario.</p>
+                <section id="seccionConfiguracion" class="seccion-modulo productos" style="display: none;">
+                    <div class="productos-titulo">
+                        <div>
+                            <h2>⚙️ Configuración del Sistema</h2>
+                            <p>Ajustes generales de la aplicación y gestión de categorías</p>
+                        </div>
+                    </div>
+
+                    <div class="tarjeta" style="max-width: 480px;">
+                        <h3>Nueva Categoría de Productos</h3>
+                        <p class="tarjeta-desc">Crea categorías adicionales para clasificar tu catálogo.</p>
+                        <form id="formNuevaCategoria">
+                            <div class="campo">
+                                <label for="nombreNuevaCategoria">Nombre de la categoría:</label>
+                                <input type="text" id="nombreNuevaCategoria" maxlength="100" placeholder="Ej. Galletas y Bocaditos" required>
+                            </div>
+                            <button type="submit" id="btnCrearCategoria" class="btn-primario btn-full">Crear Categoría</button>
+                            <p id="mensajeCategoria" class="estado-msg" role="status" aria-live="polite"></p>
+                        </form>
+                    </div>
                 </section>
 
             </main>
@@ -276,42 +377,44 @@
     </div>
 
     <!-- MODAL DE PRODUCTO (NUEVO / EDITAR) -->
-    <div id="modalProducto" class="modal">
+    <div id="modalProducto" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitulo">
         <div class="modal-contenido">
-            <span class="cerrar" id="btnCerrarModal">&times;</span>
+            <button type="button" class="cerrar" id="btnCerrarModal" aria-label="Cerrar modal">&times;</button>
             <h2 id="modalTitulo">Nuevo Producto</h2>
 
             <form id="formProducto">
                 <input type="hidden" id="productoId">
 
-                <div class="campo">
-                    <label>Código:</label>
-                    <input type="text" id="productoCodigo" required>
+                <div class="campo" id="campoCodigoGrupo" style="display: none;">
+                    <label for="productoCodigo">ID:</label>
+                    <input type="text" id="productoCodigo" readonly disabled>
                 </div>
                 <div class="campo">
-                    <label>Nombre:</label>
-                    <input type="text" id="productoNombre" required>
+                    <label for="productoNombre">Nombre:</label>
+                    <input type="text" id="productoNombre" maxlength="150" required>
                 </div>
                 <div class="campo">
-                    <label>Categoría:</label>
-                    <select id="productoCategoria" required style="padding: 8px; border-radius: 4px; border: 1px solid #ccc; width: 100%;">
-                        <option value="1">Panadería</option>
-                        <option value="2">Pasteles y Tartas</option>
+                    <label for="productoCategoria">Categoría:</label>
+                    <select id="productoCategoria" required>
+                        <option value="">Cargando categorías...</option>
                     </select>
                 </div>
                 <div class="campo">
-                    <label>Precio:</label>
-                    <input type="number" id="productoPrecio" step="0.01" required>
+                    <label for="productoPrecio">Precio (S/):</label>
+                    <input type="number" id="productoPrecio" step="0.01" min="0" required>
                 </div>
                 <div class="campo">
-                    <label>Stock Inicial:</label>
-                    <input type="number" id="productoStock" required>
+                    <label for="productoStock">Stock:</label>
+                    <input type="number" id="productoStock" min="0" step="1" required>
                 </div>
 
-                <button type="submit" class="btn-primario btn-guardar">Guardar</button>
+                <button type="submit" id="btnGuardarProducto" class="btn-primario btn-guardar">Guardar</button>
             </form>
         </div>
     </div>
+
+    <!-- Contenedor de notificaciones Toast -->
+    <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
     <script src="script.js"></script>
 </body>

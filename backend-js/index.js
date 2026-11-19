@@ -95,6 +95,15 @@ app.post('/api/productos', async (req, res) => {
   }
 });
 
+app.put('/api/productos/:id', async (req, res) => {
+  try {
+    const productoActualizado = await javaClient.actualizarProducto(req.params.id, req.body);
+    res.json(productoActualizado);
+  } catch (error) {
+    handleError(res, error, `Error al actualizar producto ${req.params.id} en backend Java`);
+  }
+});
+
 // Ventas
 app.get('/api/ventas', async (req, res) => {
   try {
@@ -123,6 +132,34 @@ app.post('/api/ventas', async (req, res) => {
   }
 });
 
+// Inventario y Kardex
+app.post('/api/ingresos', async (req, res) => {
+  try {
+    const ingreso = await javaClient.registrarIngreso(req.body);
+    res.status(201).json(ingreso);
+  } catch (error) {
+    handleError(res, error, 'Error al registrar ingreso de inventario');
+  }
+});
+
+app.post('/api/ajustes-inventario', async (req, res) => {
+  try {
+    const ajuste = await javaClient.registrarAjuste(req.body);
+    res.status(201).json(ajuste);
+  } catch (error) {
+    handleError(res, error, 'Error al registrar ajuste de inventario');
+  }
+});
+
+app.get('/api/kardex/:idProducto', async (req, res) => {
+  try {
+    const reporte = await javaClient.getKardex(req.params.idProducto);
+    res.json(reporte);
+  } catch (error) {
+    handleError(res, error, `Error al obtener Kardex del producto ${req.params.idProducto}`);
+  }
+});
+
 // Fallback para cualquier otra ruta bajo /api hacia el backend Spring Boot
 app.use('/api', async (req, res) => {
   try {
@@ -137,6 +174,9 @@ app.use('/api', async (req, res) => {
       },
       validateStatus: () => true
     });
+    if (response.data === '' || response.data === undefined) {
+      return res.status(response.status).end();
+    }
     res.status(response.status).json(response.data);
   } catch (error) {
     console.error('Error al comunicar con backend Java (fallback proxy):', error.message);
@@ -149,7 +189,13 @@ app.use('/api', async (req, res) => {
 // Manejador centralizado de errores para respuestas de error de axios
 function handleError(res, error, defaultMessage) {
   if (error.response) {
-    return res.status(error.response.status).json(error.response.data);
+    const body = error.response.data;
+    if (body && typeof body === 'object') {
+      return res.status(error.response.status).json(body);
+    }
+    return res.status(error.response.status).json({
+      mensaje: body || defaultMessage
+    });
   }
   console.error(defaultMessage, error.message);
   return res.status(502).json({

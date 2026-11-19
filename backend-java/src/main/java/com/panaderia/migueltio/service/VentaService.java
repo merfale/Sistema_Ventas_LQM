@@ -47,7 +47,7 @@ public class VentaService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "La venta debe contener al menos un detalle");
         }
 
-        validarStockDisponible(request.getDetalles());
+        Map<Long, Producto> productosPorId = validarYCargarProductos(request.getDetalles());
 
         LocalDateTime fechaVenta = parseFecha(request.getFecha());
         String cliente = (request.getCliente() != null && !request.getCliente().isBlank())
@@ -65,9 +65,7 @@ public class VentaService {
 
         // 1) Armar los detalles (aún sin tocar stock)
         for (VentaDetalleRequestDTO detDTO : request.getDetalles()) {
-            Producto producto = productoRepository.findById(detDTO.getProductoId())
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                            "Producto no encontrado con ID: " + detDTO.getProductoId()));
+            Producto producto = productosPorId.get(detDTO.getProductoId());
 
             BigDecimal precioUnitario = (detDTO.getPrecioUnitario() != null && detDTO.getPrecioUnitario().compareTo(BigDecimal.ZERO) > 0)
                     ? detDTO.getPrecioUnitario()
@@ -97,32 +95,42 @@ public class VentaService {
     }
 
     /**
-     * Recorre los ítems de la venta y verifica que stock_actual >= cantidad solicitada.
+     * Carga cada producto una sola vez y verifica que stock_actual >= cantidad solicitada.
      * Si un mismo producto aparece en varios ítems, sus cantidades se acumulan antes de comparar.
      * Si no hay inventario suficiente lanza HTTP 400, lo que provoca el rollback de la transacción.
      */
-    private void validarStockDisponible(List<VentaDetalleRequestDTO> detalles) {
+    private Map<Long, Producto> validarYCargarProductos(List<VentaDetalleRequestDTO> detalles) {
+        Map<Long, Producto> productosPorId = new HashMap<>();
         Map<Long, Integer> solicitadoPorProducto = new HashMap<>();
 
         for (VentaDetalleRequestDTO detDTO : detalles) {
             Long productoId = detDTO.getProductoId();
+            if (productoId == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "El ID del producto es obligatorio en cada detalle");
+            }
+            if (detDTO.getCantidad() == null || detDTO.getCantidad() <= 0) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "La cantidad de cada detalle debe ser mayor a 0");
+            }
 
-            Integer stockActual = productoRepository.findStockActualById(productoId)
-                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
-                            "Producto no encontrado con ID: " + productoId));
+            Producto producto = productosPorId.computeIfAbsent(productoId, id ->
+                    productoRepository.findById(id)
+                            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                                    "Producto no encontrado con ID: " + id)));
 
+            int stockActual = producto.getStockActual() != null ? producto.getStockActual() : 0;
             int cantidadSolicitada = solicitadoPorProducto.merge(productoId, detDTO.getCantidad(), Integer::sum);
 
             if (stockActual < cantidadSolicitada) {
-                String nombre = productoRepository.findById(productoId)
-                        .map(Producto::getNombre)
-                        .orElse("ID " + productoId);
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                        "Stock insuficiente para '" + nombre +
+                        "Stock insuficiente para '" + producto.getNombre() +
                         "'. Disponible: " + stockActual +
                         ", Solicitado: " + cantidadSolicitada);
             }
         }
+
+        return productosPorId;
     }
 
     @Transactional(readOnly = true)
@@ -134,7 +142,7 @@ public class VentaService {
 
     @Transactional(readOnly = true)
     public VentaResponseDTO obtenerVentaPorId(Long id) {
-        Venta venta = ventaRepository.findById(id)
+        Venta venta = ventaRepository.findWithDetallesById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Venta no encontrada con ID: " + id));
         return mapearADTO(venta);
     }

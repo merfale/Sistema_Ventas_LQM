@@ -3,6 +3,7 @@ package com.panaderia.migueltio.repository;
 import com.panaderia.migueltio.entity.Producto;
 import java.util.List;
 import java.util.Optional;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
@@ -14,9 +15,18 @@ import org.springframework.stereotype.Repository;
 @Repository
 public interface ProductoRepository extends JpaRepository<Producto, Long> {
 
+    @Override
+    @EntityGraph(attributePaths = "categoria")
+    List<Producto> findAll();
+
+    @Override
+    @EntityGraph(attributePaths = "categoria")
+    Optional<Producto> findById(Long id);
+
     /**
      * Busca todos los productos que pertenecen a una categoría específica.
      */
+    @EntityGraph(attributePaths = "categoria")
     List<Producto> findByCategoriaId(Long categoriaId);
 
     /**

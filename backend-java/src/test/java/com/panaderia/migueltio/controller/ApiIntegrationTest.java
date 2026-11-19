@@ -1,0 +1,123 @@
+package com.panaderia.migueltio.controller;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.panaderia.migueltio.entity.Categoria;
+import com.panaderia.migueltio.entity.Producto;
+import com.panaderia.migueltio.repository.CategoriaRepository;
+import com.panaderia.migueltio.repository.ProductoRepository;
+import java.math.BigDecimal;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.http.MediaType;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class ApiIntegrationTest {
+
+    @Autowired
+    private MockMvc mockMvc;
+
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    @Autowired
+    private CategoriaRepository categoriaRepository;
+
+    @Autowired
+    private ProductoRepository productoRepository;
+
+    @Test
+    @DisplayName("POST /api/categorias rechaza duplicados (case-insensitive) con 409 y mensaje JSON")
+    void categoriaDuplicadaDevuelve409() throws Exception {
+        String nombreUnico = "CatUnica_" + System.nanoTime();
+        String body = "{\"nombre\": \"" + nombreUnico + "\"}";
+
+        mockMvc.perform(post("/api/categorias")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(body))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nombre").value(nombreUnico));
+
+        mockMvc.perform(post("/api/categorias")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\": \"  " + nombreUnico.toLowerCase() + "  \"}"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.mensaje").exists())
+                .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    @DisplayName("POST y PUT /api/productos validan categoría y PUT preserva costoPromedio")
+    void crearYEditarProductoPreservaCostoPromedio() throws Exception {
+        Categoria cat1 = categoriaRepository.save(Categoria.builder().nombre("CatA_" + System.nanoTime()).build());
+        Categoria cat2 = categoriaRepository.save(Categoria.builder().nombre("CatB_" + System.nanoTime()).build());
+
+        // Crear producto con categoría inexistente -> 404
+        mockMvc.perform(post("/api/productos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Test\",\"precio\":2.50,\"stockActual\":10,\"categoria\":{\"id\":999999}}"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.mensaje").exists());
+
+        // Crear producto válido -> 201 con categoría completa
+        MvcResult createRes = mockMvc.perform(post("/api/productos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"  Empanada de Pollo  \",\"precio\":4.50,\"stockActual\":10,\"categoria\":{\"id\":" + cat1.getId() + "}}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nombre").value("Empanada de Pollo"))
+                .andExpect(jsonPath("$.categoria.nombre").value(cat1.getNombre()))
+                .andReturn();
+
+        JsonNode created = objectMapper.readTree(createRes.getResponse().getContentAsString());
+        long prodId = created.get("id").asLong();
+
+        // Registrar un ingreso para establecer costoPromedio = 2.0000
+        mockMvc.perform(post("/api/ingresos")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productoId\":" + prodId + ",\"cantidadIngresada\":10,\"precioCompra\":2.00}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.stockActual").value(20))
+                .andExpect(jsonPath("$.costoPromedio").value(1.0));
+
+        // Editar producto vía PUT -> debe actualizar campos y preservar costoPromedio (1.0000)
+        mockMvc.perform(put("/api/productos/" + prodId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"Empanada Especial\",\"precio\":5.00,\"stockActual\":20,\"categoria\":{\"id\":" + cat2.getId() + "}}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value("Empanada Especial"))
+                .andExpect(jsonPath("$.precio").value(5.0))
+                .andExpect(jsonPath("$.categoria.id").value(cat2.getId()))
+                .andExpect(jsonPath("$.categoria.nombre").value(cat2.getNombre()));
+
+        Producto enBd = productoRepository.findById(prodId).orElseThrow();
+        assertThat(enBd.getCostoPromedio()).isEqualByComparingTo(new BigDecimal("1.0000"));
+
+        // Registrar ajuste MERMA y consultar Kardex
+        mockMvc.perform(post("/api/ajustes-inventario")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"productoId\":" + prodId + ",\"cantidad\":2,\"motivo\":\"MERMA\"}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.tipo").value("AJUSTE_SALIDA"))
+                .andExpect(jsonPath("$.stockActual").value(18));
+
+        mockMvc.perform(get("/api/kardex/" + prodId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.stockActual").value(18))
+                .andExpect(jsonPath("$.totalEntradas").value(10))
+                .andExpect(jsonPath("$.totalSalidas").value(2))
+                .andExpect(jsonPath("$.movimientos.length()").value(2));
+    }
+}
