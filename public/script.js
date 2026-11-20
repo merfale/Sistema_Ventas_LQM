@@ -82,6 +82,9 @@ function navegarA(destino, actualizarHash = true) {
         cargarDropdownActivos();
     } else if (destinoValido === '#reportes') {
         cargarReportesVentas();
+    } else if (destinoValido === '#configuracion') {
+        cargarConfiguracionNegocio();
+        cargarTablaCategoriasConfig();
     }
 }
 
@@ -125,10 +128,11 @@ async function cargarResumenInicio() {
         if (resProd.ok) {
             const productos = await resProd.json();
             const lista = Array.isArray(productos) ? productos : (productos.productos || []);
-            const stockBajo = lista.filter(p => (p.stockActual ?? 0) <= 5).length;
+            const umbral = Number(configNegocioCache.umbralStockBajo ?? 5);
+            const stockBajo = lista.filter(p => (p.stockActual ?? 0) <= umbral).length;
             if (elProd) elProd.textContent = `${lista.length} productos registrados`;
             if (elStock) elStock.textContent = stockBajo > 0
-                ? `${stockBajo} con stock bajo (≤ 5)`
+                ? `${stockBajo} con stock bajo (≤ ${umbral})`
                 : 'Stock saludable';
         }
 
@@ -349,6 +353,9 @@ window.addEventListener('click', (event) => {
     if (event.target === modalCliente) {
         cerrarModalCliente();
     }
+    if (event.target === modalComprobante) {
+        cerrarModalComprobante();
+    }
 });
 
 window.addEventListener('keydown', (event) => {
@@ -358,6 +365,9 @@ window.addEventListener('keydown', (event) => {
         }
         if (modalCliente && modalCliente.style.display === 'flex') {
             cerrarModalCliente();
+        }
+        if (modalComprobante && modalComprobante.style.display === 'flex') {
+            cerrarModalComprobante();
         }
     }
 });
@@ -424,8 +434,26 @@ const posTablaCatalogo = document.getElementById('posTablaCatalogo');
 const posTablaCarrito = document.getElementById('posTablaCarrito');
 const posBuscador = document.getElementById('posBuscador');
 const posTotalPagar = document.getElementById('posTotalPagar');
+const posSelectorCliente = document.getElementById('posSelectorCliente');
 const posCliente = document.getElementById('posCliente');
 const btnPagarPOS = document.getElementById('btnPagarPOS');
+
+if (posSelectorCliente) {
+    posSelectorCliente.addEventListener('change', () => {
+        if (posCliente) {
+            posCliente.value = posSelectorCliente.value;
+        }
+    });
+}
+
+if (posCliente) {
+    posCliente.addEventListener('input', () => {
+        if (posSelectorCliente && posSelectorCliente.value !== posCliente.value) {
+            const existe = Array.from(posSelectorCliente.options).some(opt => opt.value === posCliente.value);
+            posSelectorCliente.value = existe ? posCliente.value : '';
+        }
+    });
+}
 
 function sincronizarCarritoConCatalogo() {
     if (carritoPOS.length === 0) return;
@@ -634,7 +662,9 @@ if (btnPagarPOS) {
 
             carritoPOS = [];
             if (posCliente) posCliente.value = '';
+            if (posSelectorCliente) posSelectorCliente.value = '';
             renderizarCarritoPOS();
+            mostrarComprobanteVenta(venta);
             await inicializarPOS();
         } catch (error) {
             mostrarToast(error.message, 'error');
@@ -898,7 +928,7 @@ async function cargarReportesVentas() {
     const resumen = document.getElementById('resumenReportes');
     if (!tbody) return;
 
-    tbody.innerHTML = '<tr><td colspan="5" class="celda-vacia">Cargando ventas...</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="6" class="celda-vacia">Cargando ventas...</td></tr>';
 
     try {
         const respuesta = await fetch('/api/ventas');
@@ -917,7 +947,7 @@ async function cargarReportesVentas() {
 
         tbody.innerHTML = '';
         if (lista.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="5" class="celda-vacia">No hay ventas registradas todavía.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="6" class="celda-vacia">No hay ventas registradas todavía.</td></tr>';
             return;
         }
 
@@ -934,12 +964,16 @@ async function cargarReportesVentas() {
                 <td>${escapeHtml(venta.cliente || 'Público General')}</td>
                 <td>${escapeHtml(itemsTexto)}</td>
                 <td><strong>${formatoMoneda(venta.total)}</strong></td>
+                <td><button type="button" class="btn-editar btn-ver-comprobante">🧾 QR</button></td>
             `;
+            fila.querySelector('.btn-ver-comprobante').addEventListener('click', () => {
+                mostrarComprobanteVenta(venta);
+            });
             tbody.appendChild(fila);
         });
     } catch (error) {
         console.error('Error cargando reportes:', error);
-        tbody.innerHTML = '<tr><td colspan="5" class="celda-vacia" style="color:#c62828;">Error al cargar las ventas.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="celda-vacia" style="color:#c62828;">Error al cargar las ventas.</td></tr>';
     }
 }
 
@@ -948,43 +982,251 @@ if (btnActualizarReportes) {
 }
 
 // ==========================================
-// 8. CONFIGURACIÓN: CREAR CATEGORÍAS
+// 8. CONFIGURACIÓN: DATOS DEL NEGOCIO Y CRUD DE CATEGORÍAS
 // ==========================================
+let configNegocioCache = {
+    nombreNegocio: 'Panadería Miguelito',
+    ruc: '',
+    direccion: '',
+    telefono: '',
+    serieComprobante: 'B001',
+    mensajeTicket: '¡Gracias por su preferencia!',
+    umbralStockBajo: 5
+};
+
+async function cargarConfiguracionNegocio() {
+    try {
+        const respuesta = await fetch('/api/configuracion');
+        if (!respuesta.ok) return;
+        const data = await respuesta.json();
+        configNegocioCache = { ...configNegocioCache, ...data };
+
+        const setVal = (id, val) => {
+            const el = document.getElementById(id);
+            if (el) el.value = val ?? '';
+        };
+        setVal('cfgNombreNegocio', configNegocioCache.nombreNegocio);
+        setVal('cfgRuc', configNegocioCache.ruc);
+        setVal('cfgDireccion', configNegocioCache.direccion);
+        setVal('cfgTelefono', configNegocioCache.telefono);
+        setVal('cfgSerie', configNegocioCache.serieComprobante);
+        setVal('cfgMensajeTicket', configNegocioCache.mensajeTicket);
+        setVal('cfgUmbralStock', configNegocioCache.umbralStockBajo ?? 5);
+
+        const msgConfig = document.getElementById('mensajeConfig');
+        if (msgConfig) msgConfig.textContent = '';
+    } catch (error) {
+        console.error('Error al cargar configuración del negocio:', error);
+    }
+}
+
+const formConfiguracionNegocio = document.getElementById('formConfiguracionNegocio');
+if (formConfiguracionNegocio) {
+    formConfiguracionNegocio.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById('btnGuardarConfig');
+        const msgEl = document.getElementById('mensajeConfig');
+
+        const payload = {
+            nombreNegocio: document.getElementById('cfgNombreNegocio').value.trim(),
+            ruc: document.getElementById('cfgRuc').value.trim(),
+            direccion: document.getElementById('cfgDireccion').value.trim(),
+            telefono: document.getElementById('cfgTelefono').value.trim(),
+            serieComprobante: document.getElementById('cfgSerie').value.trim().toUpperCase(),
+            mensajeTicket: document.getElementById('cfgMensajeTicket').value.trim(),
+            umbralStockBajo: parseInt(document.getElementById('cfgUmbralStock').value, 10)
+        };
+
+        if (!payload.nombreNegocio || !payload.serieComprobante) {
+            if (msgEl) {
+                msgEl.style.color = '#c62828';
+                msgEl.textContent = '❌ El nombre comercial y la serie son obligatorios.';
+            }
+            return;
+        }
+
+        if (btn) btn.disabled = true;
+        if (msgEl) {
+            msgEl.style.color = '#666';
+            msgEl.textContent = 'Guardando configuración...';
+        }
+
+        try {
+            const respuesta = await fetch('/api/configuracion', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!respuesta.ok) {
+                throw new Error(await extraerMensajeError(respuesta, 'No se pudo guardar la configuración'));
+            }
+
+            configNegocioCache = await respuesta.json();
+            if (msgEl) {
+                msgEl.style.color = '#2e7d32';
+                msgEl.textContent = '✅ Configuración guardada correctamente.';
+            }
+            mostrarToast('Configuración actualizada.', 'ok');
+        } catch (error) {
+            if (msgEl) {
+                msgEl.style.color = '#c62828';
+                msgEl.textContent = `❌ ${error.message}`;
+            }
+        } finally {
+            if (btn) btn.disabled = false;
+        }
+    });
+}
+
+function resetearFormCategoria() {
+    const idInput = document.getElementById('categoriaEditId');
+    const nomInput = document.getElementById('nombreNuevaCategoria');
+    const btnGuardar = document.getElementById('btnCrearCategoria');
+    const btnCancelar = document.getElementById('btnCancelarEditCategoria');
+
+    if (idInput) idInput.value = '';
+    if (nomInput) nomInput.value = '';
+    if (btnGuardar) btnGuardar.textContent = 'Crear Categoría';
+    if (btnCancelar) btnCancelar.style.display = 'none';
+}
+
+function iniciarEdicionCategoria(cat) {
+    const idInput = document.getElementById('categoriaEditId');
+    const nomInput = document.getElementById('nombreNuevaCategoria');
+    const btnGuardar = document.getElementById('btnCrearCategoria');
+    const btnCancelar = document.getElementById('btnCancelarEditCategoria');
+
+    if (idInput) idInput.value = String(cat.id);
+    if (nomInput) {
+        nomInput.value = cat.nombre;
+        nomInput.focus();
+    }
+    if (btnGuardar) btnGuardar.textContent = 'Guardar Cambios';
+    if (btnCancelar) btnCancelar.style.display = 'inline-block';
+}
+
+async function eliminarCategoriaConfig(cat) {
+    if (!confirm(`¿Seguro que deseas eliminar la categoría "${cat.nombre}"?`)) {
+        return;
+    }
+
+    try {
+        const respuesta = await fetch(`/api/categorias/${encodeURIComponent(cat.id)}`, {
+            method: 'DELETE'
+        });
+        if (!respuesta.ok) {
+            throw new Error(await extraerMensajeError(respuesta, 'No se pudo eliminar la categoría'));
+        }
+        mostrarToast(`Categoría "${cat.nombre}" eliminada.`, 'ok');
+        resetearFormCategoria();
+        await cargarTablaCategoriasConfig();
+    } catch (error) {
+        mostrarToast(error.message, 'error');
+    }
+}
+
+async function cargarTablaCategoriasConfig() {
+    const tbody = document.getElementById('tablaCategoriasConfig');
+    const msgEl = document.getElementById('mensajeCategoria');
+    if (msgEl) msgEl.textContent = '';
+
+    await cargarCategoriasSelect();
+    if (!tbody) return;
+
+    tbody.innerHTML = '';
+    if (categoriasCache.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="3" class="celda-vacia">No hay categorías registradas.</td></tr>';
+        return;
+    }
+
+    categoriasCache.forEach(cat => {
+        const fila = document.createElement('tr');
+
+        const tdId = document.createElement('td');
+        tdId.textContent = cat.id;
+
+        const tdNombre = document.createElement('td');
+        tdNombre.textContent = cat.nombre;
+
+        const tdAcc = document.createElement('td');
+        tdAcc.className = 'celda-acciones';
+
+        const btnEdit = document.createElement('button');
+        btnEdit.type = 'button';
+        btnEdit.className = 'btn-editar';
+        btnEdit.textContent = 'Editar';
+        btnEdit.addEventListener('click', () => iniciarEdicionCategoria(cat));
+
+        const btnDel = document.createElement('button');
+        btnDel.type = 'button';
+        btnDel.className = 'btn-peligro';
+        btnDel.textContent = 'Eliminar';
+        btnDel.addEventListener('click', () => eliminarCategoriaConfig(cat));
+
+        tdAcc.appendChild(btnEdit);
+        tdAcc.appendChild(btnDel);
+
+        fila.appendChild(tdId);
+        fila.appendChild(tdNombre);
+        fila.appendChild(tdAcc);
+        tbody.appendChild(fila);
+    });
+}
+
+const btnCancelarEditCategoria = document.getElementById('btnCancelarEditCategoria');
+if (btnCancelarEditCategoria) {
+    btnCancelarEditCategoria.addEventListener('click', resetearFormCategoria);
+}
+
 const formNuevaCategoria = document.getElementById('formNuevaCategoria');
 if (formNuevaCategoria) {
     formNuevaCategoria.addEventListener('submit', async (e) => {
         e.preventDefault();
         const btn = document.getElementById('btnCrearCategoria');
         const msgEl = document.getElementById('mensajeCategoria');
+        const idEdit = document.getElementById('categoriaEditId')?.value || '';
         const input = document.getElementById('nombreNuevaCategoria');
         const nombre = input ? input.value.trim() : '';
 
-        if (!nombre) return;
+        if (!nombre) {
+            if (msgEl) {
+                msgEl.style.color = '#c62828';
+                msgEl.textContent = '❌ Ingresa un nombre válido para la categoría.';
+            }
+            return;
+        }
+
+        const esEdicion = Boolean(idEdit);
+        const metodo = esEdicion ? 'PUT' : 'POST';
+        const url = esEdicion ? `/api/categorias/${encodeURIComponent(idEdit)}` : '/api/categorias';
 
         if (btn) btn.disabled = true;
         if (msgEl) {
             msgEl.style.color = '#666';
-            msgEl.textContent = 'Creando categoría...';
+            msgEl.textContent = esEdicion ? 'Actualizando categoría...' : 'Creando categoría...';
         }
 
         try {
-            const respuesta = await fetch('/api/categorias', {
-                method: 'POST',
+            const respuesta = await fetch(url, {
+                method: metodo,
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ nombre })
             });
 
             if (!respuesta.ok) {
-                throw new Error(await extraerMensajeError(respuesta, 'No se pudo crear la categoría'));
+                throw new Error(await extraerMensajeError(respuesta, `No se pudo ${esEdicion ? 'actualizar' : 'crear'} la categoría`));
             }
 
-            const creada = await respuesta.json();
-            if (input) input.value = '';
+            const guardada = await respuesta.json();
+            resetearFormCategoria();
+            await cargarTablaCategoriasConfig();
             if (msgEl) {
                 msgEl.style.color = '#2e7d32';
-                msgEl.textContent = `✅ Categoría "${creada.nombre}" creada (ID #${creada.id}).`;
+                msgEl.textContent = esEdicion
+                    ? `✅ Categoría #${guardada.id} actualizada a "${guardada.nombre}".`
+                    : `✅ Categoría "${guardada.nombre}" creada (ID #${guardada.id}).`;
             }
-            await cargarCategoriasSelect();
         } catch (error) {
             if (msgEl) {
                 msgEl.style.color = '#c62828';
@@ -1012,13 +1254,28 @@ let clientesCache = [];
 
 function actualizarDatalistClientesPOS(lista) {
     const datalist = document.getElementById('listaClientesPOS');
-    if (!datalist) return;
-    datalist.innerHTML = '';
-    lista.forEach(c => {
-        const opt = document.createElement('option');
-        opt.value = c.nombre;
-        datalist.appendChild(opt);
-    });
+    if (datalist) {
+        datalist.innerHTML = '';
+        lista.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.nombre;
+            datalist.appendChild(opt);
+        });
+    }
+
+    if (posSelectorCliente) {
+        const valorPrevio = posSelectorCliente.value;
+        posSelectorCliente.innerHTML = '<option value="">-- Público General (o escribir otro) --</option>';
+        lista.forEach(c => {
+            const opt = document.createElement('option');
+            opt.value = c.nombre;
+            opt.textContent = c.documento ? `${c.nombre} (${c.documento})` : c.nombre;
+            posSelectorCliente.appendChild(opt);
+        });
+        if (valorPrevio && lista.some(c => c.nombre === valorPrevio)) {
+            posSelectorCliente.value = valorPrevio;
+        }
+    }
 }
 
 async function cargarClientesDatalist() {
@@ -1223,7 +1480,115 @@ if (formCliente) {
 }
 
 // ==========================================
+// 10. COMPROBANTE DE VENTA CON CÓDIGO QR
+// ==========================================
+const modalComprobante = document.getElementById('modalComprobante');
+const btnCerrarComprobante = document.getElementById('btnCerrarComprobante');
+const btnCerrarComprobanteBtn = document.getElementById('btnCerrarComprobanteBtn');
+const btnImprimirComprobante = document.getElementById('btnImprimirComprobante');
+
+function formatearNumeroComprobante(id) {
+    const serie = (configNegocioCache.serieComprobante || 'B001').toUpperCase();
+    return `${serie}-${String(id ?? 0).padStart(6, '0')}`;
+}
+
+function mostrarComprobanteVenta(venta) {
+    if (!modalComprobante || !venta) return;
+
+    const numero = formatearNumeroComprobante(venta.id);
+    const fechaTexto = venta.fecha ? new Date(venta.fecha).toLocaleString() : new Date().toLocaleString();
+    const clienteTexto = venta.cliente || 'Público General';
+    const totalTexto = formatoMoneda(venta.total);
+    const detalles = Array.isArray(venta.detalles) ? venta.detalles : [];
+
+    const marcaEl = document.getElementById('comprobanteMarca');
+    if (marcaEl) {
+        marcaEl.textContent = `🥖 ${(configNegocioCache.nombreNegocio || 'Panadería Miguelito').toUpperCase()}`;
+    }
+    const datosNegEl = document.getElementById('comprobanteDatosNegocio');
+    if (datosNegEl) {
+        const partes = [];
+        if (configNegocioCache.ruc) partes.push(`RUC: ${configNegocioCache.ruc}`);
+        if (configNegocioCache.direccion) partes.push(configNegocioCache.direccion);
+        if (configNegocioCache.telefono) partes.push(`Tel: ${configNegocioCache.telefono}`);
+        datosNegEl.textContent = partes.join(' · ');
+        datosNegEl.style.display = partes.length > 0 ? 'block' : 'none';
+    }
+    const graciasEl = document.getElementById('comprobanteGracias');
+    if (graciasEl) {
+        graciasEl.textContent = configNegocioCache.mensajeTicket || '¡Gracias por su preferencia!';
+    }
+
+    document.getElementById('comprobanteNumero').textContent = numero;
+    document.getElementById('comprobanteFecha').textContent = fechaTexto;
+    document.getElementById('comprobanteCliente').textContent = clienteTexto;
+    document.getElementById('comprobanteTotal').textContent = totalTexto;
+
+    const tbody = document.getElementById('comprobanteDetalles');
+    tbody.innerHTML = '';
+    detalles.forEach(det => {
+        const fila = document.createElement('tr');
+        fila.innerHTML = `
+            <td>${det.cantidad}</td>
+            <td>${escapeHtml(det.productoNombre || `Producto #${det.productoId}`)}</td>
+            <td>${formatoMoneda(det.precioUnitario)}</td>
+            <td>${formatoMoneda(det.subtotal)}</td>
+        `;
+        tbody.appendChild(fila);
+    });
+
+    const qrContenedor = document.getElementById('comprobanteQR');
+    if (qrContenedor) {
+        qrContenedor.innerHTML = '';
+        const fechaCorta = venta.fecha ? String(venta.fecha).slice(0, 16).replace('T', ' ') : '';
+        const clienteCorto = clienteTexto.slice(0, 35);
+        const totalUnidades = detalles.reduce((acc, d) => acc + Number(d.cantidad || 0), 0);
+        const textoQR = `MIGUELITO|${numero}|${fechaCorta}|${clienteCorto}|${totalTexto}|${totalUnidades}u`;
+
+        if (typeof QRCode !== 'undefined') {
+            try {
+                new QRCode(qrContenedor, {
+                    text: textoQR,
+                    width: 156,
+                    height: 156,
+                    colorDark: '#38251f',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.L
+                });
+            } catch (qrError) {
+                console.warn('Fallback QR compacto:', qrError);
+                qrContenedor.innerHTML = '';
+                new QRCode(qrContenedor, {
+                    text: `MIGUELITO|${numero}|${totalTexto}`,
+                    width: 156,
+                    height: 156,
+                    colorDark: '#38251f',
+                    colorLight: '#ffffff',
+                    correctLevel: QRCode.CorrectLevel.L
+                });
+            }
+        } else {
+            qrContenedor.textContent = numero;
+        }
+    }
+
+    modalComprobante.style.display = 'flex';
+}
+
+function cerrarModalComprobante() {
+    if (modalComprobante) modalComprobante.style.display = 'none';
+}
+
+if (btnCerrarComprobante) btnCerrarComprobante.addEventListener('click', cerrarModalComprobante);
+if (btnCerrarComprobanteBtn) btnCerrarComprobanteBtn.addEventListener('click', cerrarModalComprobante);
+if (btnImprimirComprobante) {
+    btnImprimirComprobante.addEventListener('click', () => window.print());
+}
+
+// ==========================================
 // INICIALIZACIÓN
 // ==========================================
-cargarCategoriasSelect();
-navegarA(window.location.hash || '#inicio', false);
+cargarConfiguracionNegocio().finally(() => {
+    cargarCategoriasSelect();
+    navegarA(window.location.hash || '#inicio', false);
+});

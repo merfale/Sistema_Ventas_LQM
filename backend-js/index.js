@@ -58,6 +58,24 @@ app.post('/api/categorias', async (req, res) => {
   }
 });
 
+app.put('/api/categorias/:id', async (req, res) => {
+  try {
+    const actualizada = await javaClient.actualizarCategoria(req.params.id, req.body);
+    res.json(actualizada);
+  } catch (error) {
+    handleError(res, error, `Error al actualizar categoría ${req.params.id}`);
+  }
+});
+
+app.delete('/api/categorias/:id', async (req, res) => {
+  try {
+    await javaClient.eliminarCategoria(req.params.id);
+    res.status(204).end();
+  } catch (error) {
+    handleError(res, error, `Error al eliminar categoría ${req.params.id}`);
+  }
+});
+
 // Productos
 app.get('/api/productos', async (req, res) => {
   try {
@@ -203,6 +221,25 @@ app.delete('/api/clientes/:id', async (req, res) => {
     res.status(204).end();
   } catch (error) {
     handleError(res, error, `Error al eliminar cliente ${req.params.id}`);
+  }
+});
+
+// Configuración del negocio
+app.get('/api/configuracion', async (req, res) => {
+  try {
+    const config = await javaClient.getConfiguracion();
+    res.json(config);
+  } catch (error) {
+    handleError(res, error, 'Error al obtener la configuración del sistema');
+  }
+});
+
+app.put('/api/configuracion', async (req, res) => {
+  try {
+    const actualizada = await javaClient.actualizarConfiguracion(req.body);
+    res.json(actualizada);
+  } catch (error) {
+    handleError(res, error, 'Error al guardar la configuración del sistema');
   }
 });
 

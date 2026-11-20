@@ -165,4 +165,41 @@ class ApiIntegrationTest {
                 .andExpect(status().isNotFound())
                 .andExpect(jsonPath("$.mensaje").exists());
     }
+
+    @Test
+    @DisplayName("PUT/DELETE /api/categorias y GET/PUT /api/configuracion")
+    void categoriasCrudYConfiguracionNegocio() throws Exception {
+        String nombre1 = "CatEdit_" + System.nanoTime();
+        MvcResult createCat = mockMvc.perform(post("/api/categorias")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"" + nombre1 + "\"}"))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long catId = objectMapper.readTree(createCat.getResponse().getContentAsString()).get("id").asLong();
+
+        // Renombrar categoría -> 200
+        String nombreRenombrado = nombre1 + "_Renamed";
+        mockMvc.perform(put("/api/categorias/" + catId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombre\":\"  " + nombreRenombrado + "  \"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombre").value(nombreRenombrado));
+
+        // Eliminar categoría sin productos -> 204
+        mockMvc.perform(delete("/api/categorias/" + catId))
+                .andExpect(status().isNoContent());
+
+        // Configuración por defecto y actualización
+        mockMvc.perform(get("/api/configuracion"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.serieComprobante").value("B001"));
+
+        mockMvc.perform(put("/api/configuracion")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"nombreNegocio\":\"Panadería Miguelito SAC\",\"ruc\":\"20123456789\",\"direccion\":\"Av. Central 100\",\"telefono\":\"987654321\",\"serieComprobante\":\"b002\",\"mensajeTicket\":\"Vuelva pronto\",\"umbralStockBajo\":8}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.nombreNegocio").value("Panadería Miguelito SAC"))
+                .andExpect(jsonPath("$.serieComprobante").value("B002"))
+                .andExpect(jsonPath("$.umbralStockBajo").value(8));
+    }
 }

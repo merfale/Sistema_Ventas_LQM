@@ -60,3 +60,15 @@ CREATE TABLE IF NOT EXISTS clientes (
     direccion VARCHAR(200),
     fecha_registro TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Módulo: Configuración del Negocio
+CREATE TABLE IF NOT EXISTS configuracion_negocio (
+    id BIGINT PRIMARY KEY,
+    nombre_negocio VARCHAR(120) NOT NULL DEFAULT 'Panadería Miguelito',
+    ruc VARCHAR(20),
+    direccion VARCHAR(200),
+    telefono VARCHAR(30),
+    serie_comprobante VARCHAR(10) NOT NULL DEFAULT 'B001',
+    mensaje_ticket VARCHAR(200) DEFAULT '¡Gracias por su preferencia!',
+    umbral_stock_bajo INT NOT NULL DEFAULT 5
+);

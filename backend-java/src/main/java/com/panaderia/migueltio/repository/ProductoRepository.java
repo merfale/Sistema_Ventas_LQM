@@ -50,4 +50,6 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
      */
     @Query("SELECT p.stockActual FROM Producto p WHERE p.id = :id")
     Optional<Integer> findStockActualById(@Param("id") Long id);
+
+    boolean existsByCategoriaId(Long categoriaId);
 }

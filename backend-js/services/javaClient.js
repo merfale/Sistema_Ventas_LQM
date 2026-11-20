@@ -53,6 +53,15 @@ async function crearCategoria(categoriaData) {
   return response.data;
 }
 
+async function actualizarCategoria(id, categoriaData) {
+  const response = await httpClient.put(`/api/categorias/${encodeURIComponent(id)}`, categoriaData);
+  return response.data;
+}
+
+async function eliminarCategoria(id) {
+  await httpClient.delete(`/api/categorias/${encodeURIComponent(id)}`);
+}
+
 /**
  * Obtiene la lista completa de productos desde Spring Boot
  * @returns {Promise<Array>} Lista de productos
@@ -189,6 +198,19 @@ async function eliminarCliente(id) {
   await httpClient.delete(`/api/clientes/${encodeURIComponent(id)}`);
 }
 
+/**
+ * Configuración general del negocio
+ */
+async function getConfiguracion() {
+  const response = await httpClient.get('/api/configuracion');
+  return response.data;
+}
+
+async function actualizarConfiguracion(configData) {
+  const response = await httpClient.put('/api/configuracion', configData);
+  return response.data;
+}
+
 module.exports = {
   httpClient,
   JAVA_BACKEND_URL,
@@ -196,6 +218,8 @@ module.exports = {
   getCategorias,
   getCategoriaById,
   crearCategoria,
+  actualizarCategoria,
+  eliminarCategoria,
   getProductos,
   getProductoById,
   getProductosByCategoria,
@@ -211,5 +235,7 @@ module.exports = {
   getClienteById,
   crearCliente,
   actualizarCliente,
-  eliminarCliente
+  eliminarCliente,
+  getConfiguracion,
+  actualizarConfiguracion
 };

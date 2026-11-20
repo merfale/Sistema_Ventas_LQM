@@ -167,7 +167,13 @@
                             <div class="pos-carrito-contenido">
                                 <h3>Ítems de la Venta</h3>
                                 <div class="campo" style="margin-top: 10px;">
-                                    <label for="posCliente">Cliente (opcional):</label>
+                                    <label for="posSelectorCliente">Cliente registrado:</label>
+                                    <select id="posSelectorCliente">
+                                        <option value="">-- Público General (o escribir otro) --</option>
+                                    </select>
+                                </div>
+                                <div class="campo" style="margin-top: 8px;">
+                                    <label for="posCliente">Nombre del cliente (opcional):</label>
                                     <input type="text" id="posCliente" list="listaClientesPOS" placeholder="Público General" maxlength="120">
                                     <datalist id="listaClientesPOS"></datalist>
                                 </div>
@@ -368,6 +374,7 @@
                                     <th>Cliente</th>
                                     <th>Ítems</th>
                                     <th>Total</th>
+                                    <th>Comprobante</th>
                                 </tr>
                             </thead>
                             <tbody id="tablaReportesVentas">
@@ -382,21 +389,82 @@
                     <div class="productos-titulo">
                         <div>
                             <h2>⚙️ Configuración del Sistema</h2>
-                            <p>Ajustes generales de la aplicación y gestión de categorías</p>
+                            <p>Datos del negocio, comprobantes y administración completa de categorías</p>
                         </div>
                     </div>
 
-                    <div class="tarjeta" style="max-width: 480px;">
-                        <h3>Nueva Categoría de Productos</h3>
-                        <p class="tarjeta-desc">Crea categorías adicionales para clasificar tu catálogo.</p>
-                        <form id="formNuevaCategoria">
-                            <div class="campo">
-                                <label for="nombreNuevaCategoria">Nombre de la categoría:</label>
-                                <input type="text" id="nombreNuevaCategoria" maxlength="100" placeholder="Ej. Galletas y Bocaditos" required>
+                    <div class="inventario-grid">
+                        <div class="tarjeta">
+                            <h3>Datos del Negocio y Comprobante</h3>
+                            <p class="tarjeta-desc">Se reflejan en el encabezado del comprobante con QR y en las alertas de stock bajo.</p>
+
+                            <form id="formConfiguracionNegocio">
+                                <div class="campo">
+                                    <label for="cfgNombreNegocio">Nombre comercial:</label>
+                                    <input type="text" id="cfgNombreNegocio" maxlength="120" required>
+                                </div>
+                                <div class="campo">
+                                    <label for="cfgRuc">RUC (opcional):</label>
+                                    <input type="text" id="cfgRuc" maxlength="20" placeholder="Ej. 20123456789">
+                                </div>
+                                <div class="campo">
+                                    <label for="cfgDireccion">Dirección (opcional):</label>
+                                    <input type="text" id="cfgDireccion" maxlength="200" placeholder="Ej. Av. Los Panaderos 123">
+                                </div>
+                                <div class="campo">
+                                    <label for="cfgTelefono">Teléfono (opcional):</label>
+                                    <input type="tel" id="cfgTelefono" maxlength="30" placeholder="Ej. 999 888 777">
+                                </div>
+                                <div class="campo">
+                                    <label for="cfgSerie">Serie de comprobante:</label>
+                                    <input type="text" id="cfgSerie" maxlength="10" placeholder="B001" required>
+                                </div>
+                                <div class="campo">
+                                    <label for="cfgMensajeTicket">Mensaje de pie en comprobante:</label>
+                                    <input type="text" id="cfgMensajeTicket" maxlength="200" placeholder="¡Gracias por su preferencia!">
+                                </div>
+                                <div class="campo">
+                                    <label for="cfgUmbralStock">Umbral de alerta de stock bajo (unidades):</label>
+                                    <input type="number" id="cfgUmbralStock" min="0" step="1" value="5" required>
+                                </div>
+
+                                <button type="submit" id="btnGuardarConfig" class="btn-primario btn-full">Guardar Configuración</button>
+                                <p id="mensajeConfig" class="estado-msg" role="status" aria-live="polite"></p>
+                            </form>
+                        </div>
+
+                        <div class="tarjeta">
+                            <h3 id="tituloFormCategoria">Gestión de Categorías</h3>
+                            <p class="tarjeta-desc">Crea, renombra o elimina categorías que no tengan productos asociados.</p>
+
+                            <form id="formNuevaCategoria">
+                                <input type="hidden" id="categoriaEditId">
+                                <div class="campo">
+                                    <label for="nombreNuevaCategoria">Nombre de la categoría:</label>
+                                    <input type="text" id="nombreNuevaCategoria" maxlength="100" placeholder="Ej. Galletas y Bocaditos" required>
+                                </div>
+                                <div class="comprobante-acciones" style="margin-top: 14px;">
+                                    <button type="submit" id="btnCrearCategoria" class="btn-primario">Crear Categoría</button>
+                                    <button type="button" id="btnCancelarEditCategoria" class="btn-secundario" style="display: none;">Cancelar</button>
+                                </div>
+                                <p id="mensajeCategoria" class="estado-msg" role="status" aria-live="polite"></p>
+                            </form>
+
+                            <div class="tabla-contenedor" style="margin-top: 15px; max-height: 360px; overflow-y: auto;">
+                                <table class="tabla-compacta">
+                                    <thead>
+                                        <tr>
+                                            <th>ID</th>
+                                            <th>Nombre</th>
+                                            <th>Acciones</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="tablaCategoriasConfig">
+                                        <tr><td colspan="3" class="celda-vacia">Cargando categorías...</td></tr>
+                                    </tbody>
+                                </table>
                             </div>
-                            <button type="submit" id="btnCrearCategoria" class="btn-primario btn-full">Crear Categoría</button>
-                            <p id="mensajeCategoria" class="estado-msg" role="status" aria-live="polite"></p>
-                        </form>
+                        </div>
                     </div>
                 </section>
 
@@ -477,9 +545,60 @@
         </div>
     </div>
 
+    <!-- MODAL DE COMPROBANTE DE VENTA CON QR -->
+    <div id="modalComprobante" class="modal" role="dialog" aria-modal="true" aria-labelledby="comprobanteTitulo">
+        <div class="modal-contenido comprobante-contenido">
+            <button type="button" class="cerrar no-print" id="btnCerrarComprobante" aria-label="Cerrar comprobante">&times;</button>
+
+            <div id="comprobanteImprimible" class="comprobante-ticket">
+                <div class="comprobante-header">
+                    <div id="comprobanteMarca" class="comprobante-marca">🥖 PANADERÍA MIGUELITO</div>
+                    <p id="comprobanteDatosNegocio" class="comprobante-qr-pie" style="margin-bottom: 4px;"></p>
+                    <h2 id="comprobanteTitulo">Comprobante de Venta</h2>
+                    <p id="comprobanteNumero" class="comprobante-numero">B001-000000</p>
+                </div>
+
+                <div class="comprobante-meta">
+                    <div><strong>Fecha:</strong> <span id="comprobanteFecha">-</span></div>
+                    <div><strong>Cliente:</strong> <span id="comprobanteCliente">Público General</span></div>
+                </div>
+
+                <table class="tabla-compacta comprobante-tabla">
+                    <thead>
+                        <tr>
+                            <th>Cant.</th>
+                            <th>Producto</th>
+                            <th>P.U.</th>
+                            <th>Subt.</th>
+                        </tr>
+                    </thead>
+                    <tbody id="comprobanteDetalles"></tbody>
+                </table>
+
+                <div class="comprobante-total">
+                    <span>TOTAL PAGADO</span>
+                    <span id="comprobanteTotal">S/ 0.00</span>
+                </div>
+
+                <div class="comprobante-qr-box">
+                    <div id="comprobanteQR" class="comprobante-qr"></div>
+                    <small id="comprobanteQrPie" class="comprobante-qr-pie">Escanea el QR para verificar tu comprobante</small>
+                </div>
+
+                <p id="comprobanteGracias" class="comprobante-gracias">¡Gracias por su preferencia!</p>
+            </div>
+
+            <div class="comprobante-acciones no-print">
+                <button type="button" id="btnImprimirComprobante" class="btn-primario">🖨️ Imprimir</button>
+                <button type="button" id="btnCerrarComprobanteBtn" class="btn-secundario">Cerrar</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Contenedor de notificaciones Toast -->
     <div id="toastContainer" class="toast-container" aria-live="polite" aria-atomic="true"></div>
 
+    <script src="qrcode.min.js"></script>
     <script src="script.js"></script>
 </body>
 
