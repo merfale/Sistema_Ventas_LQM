@@ -19,6 +19,9 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
     @EntityGraph(attributePaths = "categoria")
     List<Producto> findAll();
 
+    @EntityGraph(attributePaths = "categoria")
+    List<Producto> findByActivoTrue();
+
     @Override
     @EntityGraph(attributePaths = "categoria")
     Optional<Producto> findById(Long id);
@@ -28,6 +31,9 @@ public interface ProductoRepository extends JpaRepository<Producto, Long> {
      */
     @EntityGraph(attributePaths = "categoria")
     List<Producto> findByCategoriaId(Long categoriaId);
+
+    @EntityGraph(attributePaths = "categoria")
+    List<Producto> findByCategoriaIdAndActivoTrue(Long categoriaId);
 
     /**
      * Busca productos cuyo nombre contenga la cadena proporcionada (sin distinguir mayúsculas/minúsculas).

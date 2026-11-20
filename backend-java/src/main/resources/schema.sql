@@ -19,6 +19,9 @@ CREATE TABLE IF NOT EXISTS productos (
 -- Kardex: costo promedio ponderado (para bases ya creadas sin esta columna)
 ALTER TABLE productos ADD COLUMN IF NOT EXISTS costo_promedio NUMERIC(12, 4) NOT NULL DEFAULT 0;
 
+-- Eliminación lógica de productos
+ALTER TABLE productos ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;
+
 -- Índices recomendados
 CREATE INDEX IF NOT EXISTS idx_productos_categoria_id ON productos(categoria_id);
 

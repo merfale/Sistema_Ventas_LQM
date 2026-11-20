@@ -66,8 +66,10 @@ async function eliminarCategoria(id) {
  * Obtiene la lista completa de productos desde Spring Boot
  * @returns {Promise<Array>} Lista de productos
  */
-async function getProductos() {
-  const response = await httpClient.get('/api/productos');
+async function getProductos(incluirInactivos = false) {
+  const response = await httpClient.get('/api/productos', {
+    params: incluirInactivos ? { incluirInactivos: true } : {}
+  });
   return response.data;
 }
 
@@ -109,6 +111,15 @@ async function crearProducto(productoData) {
  */
 async function actualizarProducto(id, productoData) {
   const response = await httpClient.put(`/api/productos/${encodeURIComponent(id)}`, productoData);
+  return response.data;
+}
+
+async function eliminarProducto(id) {
+  await httpClient.delete(`/api/productos/${encodeURIComponent(id)}`);
+}
+
+async function reactivarProducto(id) {
+  const response = await httpClient.patch(`/api/productos/${encodeURIComponent(id)}/reactivar`);
   return response.data;
 }
 
@@ -225,6 +236,8 @@ module.exports = {
   getProductosByCategoria,
   crearProducto,
   actualizarProducto,
+  eliminarProducto,
+  reactivarProducto,
   crearVenta,
   getVentas,
   getVentaById,

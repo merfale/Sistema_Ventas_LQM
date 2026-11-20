@@ -19,6 +19,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -201,5 +202,33 @@ class ApiIntegrationTest {
                 .andExpect(jsonPath("$.nombreNegocio").value("Panadería Miguelito SAC"))
                 .andExpect(jsonPath("$.serieComprobante").value("B002"))
                 .andExpect(jsonPath("$.umbralStockBajo").value(8));
+    }
+
+    @Test
+    @DisplayName("Eliminación lógica de productos: oculta del listado, impide venta y permite reactivar")
+    void eliminacionLogicaYReactivacionDeProducto() throws Exception {
+        Categoria cat = categoriaRepository.save(Categoria.builder().nombre("CatSoft_" + System.nanoTime()).build());
+        Producto prod = productoRepository.save(Producto.builder()
+                .nombre("Pan Soft Delete")
+                .precio(new BigDecimal("2.00"))
+                .stockActual(15)
+                .categoria(cat)
+                .build());
+
+        // Desactivar (eliminación lógica)
+        mockMvc.perform(delete("/api/productos/" + prod.getId()))
+                .andExpect(status().isNoContent());
+
+        // No debe poder venderse mientras está inactivo
+        mockMvc.perform(post("/api/ventas")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"detalles\":[{\"productoId\":" + prod.getId() + ",\"cantidad\":1}]}"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.mensaje").exists());
+
+        // Reactivar -> vuelve a activo = true
+        mockMvc.perform(patch("/api/productos/" + prod.getId() + "/reactivar"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.activo").value(true));
     }
 }

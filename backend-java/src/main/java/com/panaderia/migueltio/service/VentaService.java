@@ -119,6 +119,11 @@ public class VentaService {
                             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
                                     "Producto no encontrado con ID: " + id)));
 
+            if (Boolean.FALSE.equals(producto.getActivo())) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "El producto '" + producto.getNombre() + "' está inactivo y no puede venderse");
+            }
+
             int stockActual = producto.getStockActual() != null ? producto.getStockActual() : 0;
             int cantidadSolicitada = solicitadoPorProducto.merge(productoId, detDTO.getCantidad(), Integer::sum);
 

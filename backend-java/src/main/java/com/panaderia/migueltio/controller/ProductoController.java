@@ -27,8 +27,10 @@ public class ProductoController {
     }
 
     @GetMapping
-    public List<Producto> listar() {
-        return productoRepository.findAll();
+    public List<Producto> listar(@RequestParam(defaultValue = "false") boolean incluirInactivos) {
+        return incluirInactivos
+                ? productoRepository.findAll()
+                : productoRepository.findByActivoTrue();
     }
 
     @GetMapping("/{id}")
@@ -40,7 +42,7 @@ public class ProductoController {
 
     @GetMapping("/categoria/{categoriaId}")
     public List<Producto> listarPorCategoria(@PathVariable Long categoriaId) {
-        return productoRepository.findByCategoriaId(categoriaId);
+        return productoRepository.findByCategoriaIdAndActivoTrue(categoriaId);
     }
 
     @PostMapping
@@ -49,6 +51,7 @@ public class ProductoController {
         producto.setId(null);
         producto.setNombre(producto.getNombre().trim());
         producto.setCategoria(categoria);
+        producto.setActivo(true);
         if (producto.getCostoPromedio() == null) {
             producto.setCostoPromedio(BigDecimal.ZERO);
         }
@@ -73,6 +76,25 @@ public class ProductoController {
 
         Producto actualizado = productoRepository.save(existente);
         return ResponseEntity.ok(actualizado);
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> eliminarLogico(@PathVariable Long id) {
+        Producto existente = productoRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Producto no encontrado con ID: " + id));
+        existente.setActivo(false);
+        productoRepository.save(existente);
+        return ResponseEntity.noContent().build();
+    }
+
+    @PatchMapping("/{id}/reactivar")
+    public ResponseEntity<Producto> reactivar(@PathVariable Long id) {
+        Producto existente = productoRepository.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        "Producto no encontrado con ID: " + id));
+        existente.setActivo(true);
+        return ResponseEntity.ok(productoRepository.save(existente));
     }
 
     private Categoria resolverCategoria(Categoria categoriaRef) {

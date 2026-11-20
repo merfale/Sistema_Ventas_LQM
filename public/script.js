@@ -154,6 +154,7 @@ const tablaProductos = document.getElementById('tablaProductos');
 const mensaje = document.getElementById('mensaje');
 const btnActualizar = document.getElementById('btnActualizar');
 const filtroProductos = document.getElementById('filtroProductos');
+const chkMostrarInactivos = document.getElementById('chkMostrarInactivos');
 let categoriasCache = [];
 let productosCache = [];
 
@@ -204,12 +205,20 @@ function renderizarTablaProductos(lista) {
 
     lista.forEach(producto => {
         const fila = document.createElement('tr');
+        const esInactivo = producto.activo === false;
+        if (esInactivo) fila.className = 'fila-inactiva';
 
         const codigo = document.createElement('td');
         codigo.textContent = producto.id ?? '-';
 
         const nombre = document.createElement('td');
         nombre.textContent = producto.nombre ?? '-';
+        if (esInactivo) {
+            const badge = document.createElement('span');
+            badge.className = 'badge-inactivo';
+            badge.textContent = 'Inactivo';
+            nombre.appendChild(badge);
+        }
 
         const categoria = document.createElement('td');
         categoria.textContent = producto.categoria?.nombre ?? '-';
@@ -221,12 +230,30 @@ function renderizarTablaProductos(lista) {
         stock.textContent = producto.stockActual ?? producto.stock_actual ?? producto.stock ?? 0;
 
         const acciones = document.createElement('td');
+        acciones.className = 'celda-acciones';
+
         const btnEditar = document.createElement('button');
         btnEditar.type = 'button';
         btnEditar.textContent = 'Editar';
         btnEditar.className = 'btn-editar';
         btnEditar.addEventListener('click', () => abrirModal(producto));
         acciones.appendChild(btnEditar);
+
+        if (esInactivo) {
+            const btnReactivar = document.createElement('button');
+            btnReactivar.type = 'button';
+            btnReactivar.textContent = 'Reactivar';
+            btnReactivar.className = 'btn-reactivar';
+            btnReactivar.addEventListener('click', () => reactivarProductoUI(producto));
+            acciones.appendChild(btnReactivar);
+        } else {
+            const btnDesactivar = document.createElement('button');
+            btnDesactivar.type = 'button';
+            btnDesactivar.textContent = 'Eliminar';
+            btnDesactivar.className = 'btn-peligro';
+            btnDesactivar.addEventListener('click', () => desactivarProductoUI(producto));
+            acciones.appendChild(btnDesactivar);
+        }
 
         fila.appendChild(codigo);
         fila.appendChild(nombre);
@@ -257,13 +284,48 @@ function aplicarFiltroProductos() {
     renderizarTablaProductos(filtrados);
 }
 
+async function desactivarProductoUI(producto) {
+    if (!confirm(`¿Desactivar el producto "${producto.nombre}"? Se ocultará del catálogo y POS, pero conservará su historial de ventas y Kardex.`)) {
+        return;
+    }
+    try {
+        const respuesta = await fetch(`/api/productos/${encodeURIComponent(producto.id)}`, {
+            method: 'DELETE'
+        });
+        if (!respuesta.ok) {
+            throw new Error(await extraerMensajeError(respuesta, 'No se pudo desactivar el producto'));
+        }
+        mostrarToast(`Producto "${producto.nombre}" desactivado.`, 'ok');
+        await cargarProductos();
+    } catch (error) {
+        mostrarToast(error.message, 'error');
+    }
+}
+
+async function reactivarProductoUI(producto) {
+    try {
+        const respuesta = await fetch(`/api/productos/${encodeURIComponent(producto.id)}/reactivar`, {
+            method: 'PATCH'
+        });
+        if (!respuesta.ok) {
+            throw new Error(await extraerMensajeError(respuesta, 'No se pudo reactivar el producto'));
+        }
+        mostrarToast(`Producto "${producto.nombre}" reactivado.`, 'ok');
+        await cargarProductos();
+    } catch (error) {
+        mostrarToast(error.message, 'error');
+    }
+}
+
 async function cargarProductos() {
     if (!mensaje || !tablaProductos) return;
     mensaje.textContent = 'Cargando productos...';
     tablaProductos.innerHTML = '';
 
     try {
-        const respuesta = await fetch('/api/productos');
+        const incluirInactivos = Boolean(chkMostrarInactivos?.checked);
+        const url = incluirInactivos ? '/api/productos?incluirInactivos=true' : '/api/productos';
+        const respuesta = await fetch(url);
 
         if (!respuesta.ok) {
             throw new Error(await extraerMensajeError(respuesta, 'No se pudieron obtener los productos'));
@@ -296,6 +358,10 @@ if (btnActualizar) {
 
 if (filtroProductos) {
     filtroProductos.addEventListener('input', aplicarFiltroProductos);
+}
+
+if (chkMostrarInactivos) {
+    chkMostrarInactivos.addEventListener('change', cargarProductos);
 }
 
 // ==========================================

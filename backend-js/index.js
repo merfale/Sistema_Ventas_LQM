@@ -79,7 +79,8 @@ app.delete('/api/categorias/:id', async (req, res) => {
 // Productos
 app.get('/api/productos', async (req, res) => {
   try {
-    const productos = await javaClient.getProductos();
+    const incluirInactivos = req.query.incluirInactivos === 'true';
+    const productos = await javaClient.getProductos(incluirInactivos);
     res.json(productos);
   } catch (error) {
     handleError(res, error, 'Error al obtener productos desde el backend Java');
@@ -119,6 +120,24 @@ app.put('/api/productos/:id', async (req, res) => {
     res.json(productoActualizado);
   } catch (error) {
     handleError(res, error, `Error al actualizar producto ${req.params.id} en backend Java`);
+  }
+});
+
+app.delete('/api/productos/:id', async (req, res) => {
+  try {
+    await javaClient.eliminarProducto(req.params.id);
+    res.status(204).end();
+  } catch (error) {
+    handleError(res, error, `Error al desactivar producto ${req.params.id}`);
+  }
+});
+
+app.patch('/api/productos/:id/reactivar', async (req, res) => {
+  try {
+    const reactivado = await javaClient.reactivarProducto(req.params.id);
+    res.json(reactivado);
+  } catch (error) {
+    handleError(res, error, `Error al reactivar producto ${req.params.id}`);
   }
 });
 

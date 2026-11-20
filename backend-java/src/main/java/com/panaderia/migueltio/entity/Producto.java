@@ -65,6 +65,14 @@ public class Producto {
     private BigDecimal costoPromedio = BigDecimal.ZERO;
 
     /**
+     * Eliminación lógica: false oculta el producto del catálogo/POS sin romper ventas ni Kardex históricos.
+     */
+    @Builder.Default
+    @Column(nullable = false)
+    @ColumnDefault("true")
+    private Boolean activo = true;
+
+    /**
      * Relación @ManyToOne con Categoria (PM-18)
      */
     @NotNull(message = "La categoría es obligatoria")
