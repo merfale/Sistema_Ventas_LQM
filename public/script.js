@@ -20,19 +20,51 @@ async function extraerMensajeError(respuesta, fallback) {
     return data.mensaje || data.message || data.error || fallback;
 }
 
+function setEstadoMensaje(el, texto, tipo = '') {
+    if (!el) return;
+    el.className = 'estado-msg';
+    if (tipo === 'ok') el.classList.add('es-ok');
+    else if (tipo === 'error') el.classList.add('es-error');
+    else if (tipo === 'cargando') el.classList.add('es-cargando');
+    el.textContent = texto || '';
+}
+
 function mostrarToast(texto, tipo = 'info') {
     const container = document.getElementById('toastContainer');
     if (!container) return;
 
     const toast = document.createElement('div');
     toast.className = `toast toast-${tipo}`;
-    toast.textContent = texto;
+
+    const indicador = document.createElement('span');
+    indicador.className = 'toast-indicador';
+    indicador.setAttribute('aria-hidden', 'true');
+
+    const cuerpo = document.createElement('span');
+    cuerpo.textContent = texto;
+
+    toast.appendChild(indicador);
+    toast.appendChild(cuerpo);
     container.appendChild(toast);
 
     setTimeout(() => {
         toast.remove();
     }, 3800);
 }
+
+const SVG_ICONO_QUITAR = `
+<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <line x1="18" y1="6" x2="6" y2="18"></line>
+    <line x1="6" y1="6" x2="18" y2="18"></line>
+</svg>`;
+
+const SVG_ICONO_QR = `
+<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <rect x="4" y="4" width="6" height="6" rx="1"></rect>
+    <rect x="14" y="4" width="6" height="6" rx="1"></rect>
+    <rect x="4" y="14" width="6" height="6" rx="1"></rect>
+    <path d="M14 14h2v2h-2zM18 14h2v2h-2zM14 18h6v2h-6z"></path>
+</svg>`;
 
 // ==========================================
 // 1. LÓGICA DEL MENÚ LATERAL Y NAVEGACIÓN (CON HASH)
@@ -48,6 +80,47 @@ const MAPA_SECCIONES = {
     '#reportes': 'seccionReportes',
     '#configuracion': 'seccionConfiguracion'
 };
+
+const NOMBRES_SECCIONES = {
+    '#inicio': 'Inicio',
+    '#productos': 'Productos',
+    '#ventas': 'Punto de Venta',
+    '#clientes': 'Clientes',
+    '#inventario': 'Inventario',
+    '#reportes': 'Reportes',
+    '#configuracion': 'Configuración'
+};
+
+let configNegocioCache = {
+    nombreNegocio: 'Panadería Miguelito',
+    ruc: '',
+    direccion: '',
+    telefono: '',
+    serieComprobante: 'B001',
+    mensajeTicket: '¡Gracias por su preferencia!',
+    umbralStockBajo: 5
+};
+
+function sincronizarMarcaUI() {
+    const nombre = configNegocioCache.nombreNegocio || 'Panadería Miguelito';
+    const nombreCorto = nombre.replace(/^panader[íi]a\s+/i, '').trim() || nombre;
+    const serie = (configNegocioCache.serieComprobante || 'B001').toUpperCase();
+
+    const marcaSidebar = document.getElementById('sidebarMarcaTexto');
+    if (marcaSidebar) marcaSidebar.textContent = nombreCorto;
+
+    const pieSidebar = document.getElementById('sidebarPieNegocio');
+    if (pieSidebar) pieSidebar.textContent = `Serie ${serie}`;
+
+    const headerVista = document.getElementById('headerVistaActual');
+    if (headerVista) {
+        headerVista.textContent = configNegocioCache.ruc
+            ? `${nombre} · RUC ${configNegocioCache.ruc}`
+            : nombre;
+    }
+
+    document.title = nombre;
+}
 
 function navegarA(destino, actualizarHash = true) {
     const destinoValido = MAPA_SECCIONES[destino] ? destino : '#inicio';
@@ -130,10 +203,13 @@ async function cargarResumenInicio() {
             const lista = Array.isArray(productos) ? productos : (productos.productos || []);
             const umbral = Number(configNegocioCache.umbralStockBajo ?? 5);
             const stockBajo = lista.filter(p => (p.stockActual ?? 0) <= umbral).length;
-            if (elProd) elProd.textContent = `${lista.length} productos registrados`;
-            if (elStock) elStock.textContent = stockBajo > 0
-                ? `${stockBajo} con stock bajo (≤ ${umbral})`
-                : 'Stock saludable';
+            if (elProd) elProd.textContent = `${lista.length} registrados`;
+            if (elStock) {
+                elStock.className = `resumen-kpi ${stockBajo > 0 ? 'estado-alerta' : 'estado-ok'}`;
+                elStock.textContent = stockBajo > 0
+                    ? `${stockBajo} con stock bajo (≤ ${umbral})`
+                    : 'Stock saludable';
+            }
         }
 
         if (resVentas.ok) {
@@ -193,6 +269,28 @@ async function cargarCategoriasSelect() {
     }
 }
 
+function crearPastillaStock(stockActual, esInactivo = false) {
+    const span = document.createElement('span');
+    const umbral = Number(configNegocioCache.umbralStockBajo ?? 5);
+
+    if (esInactivo) {
+        span.className = 'estado-pastilla badge-inactivo';
+        span.textContent = String(stockActual);
+        return span;
+    }
+    if (stockActual <= 0) {
+        span.className = 'estado-pastilla pastilla-agotado';
+        span.textContent = 'Agotado (0)';
+    } else if (stockActual <= umbral) {
+        span.className = 'estado-pastilla pastilla-bajo';
+        span.textContent = `${stockActual} u.`;
+    } else {
+        span.className = 'estado-pastilla pastilla-ok';
+        span.textContent = `${stockActual} u.`;
+    }
+    return span;
+}
+
 function renderizarTablaProductos(lista) {
     if (!tablaProductos || !mensaje) return;
     tablaProductos.innerHTML = '';
@@ -209,10 +307,14 @@ function renderizarTablaProductos(lista) {
         if (esInactivo) fila.className = 'fila-inactiva';
 
         const codigo = document.createElement('td');
+        codigo.className = 'col-codigo';
         codigo.textContent = producto.id ?? '-';
 
         const nombre = document.createElement('td');
-        nombre.textContent = producto.nombre ?? '-';
+        const strongNom = document.createElement('strong');
+        strongNom.textContent = producto.nombre ?? '-';
+        nombre.appendChild(strongNom);
+
         if (esInactivo) {
             const badge = document.createElement('span');
             badge.className = 'badge-inactivo';
@@ -221,23 +323,31 @@ function renderizarTablaProductos(lista) {
         }
 
         const categoria = document.createElement('td');
-        categoria.textContent = producto.categoria?.nombre ?? '-';
+        const catTag = document.createElement('span');
+        catTag.className = 'etiqueta-categoria';
+        catTag.textContent = producto.categoria?.nombre ?? '-';
+        categoria.appendChild(catTag);
 
         const precio = document.createElement('td');
+        precio.className = 'col-num';
         precio.textContent = producto.precio != null ? formatoMoneda(producto.precio) : '-';
 
+        const valorStock = producto.stockActual ?? producto.stock_actual ?? producto.stock ?? 0;
         const stock = document.createElement('td');
-        stock.textContent = producto.stockActual ?? producto.stock_actual ?? producto.stock ?? 0;
+        stock.className = 'col-num';
+        stock.appendChild(crearPastillaStock(valorStock, esInactivo));
 
         const acciones = document.createElement('td');
-        acciones.className = 'celda-acciones';
+        acciones.className = 'col-accion';
+        const grupoAcc = document.createElement('div');
+        grupoAcc.className = 'celda-acciones';
 
         const btnEditar = document.createElement('button');
         btnEditar.type = 'button';
         btnEditar.textContent = 'Editar';
         btnEditar.className = 'btn-editar';
         btnEditar.addEventListener('click', () => abrirModal(producto));
-        acciones.appendChild(btnEditar);
+        grupoAcc.appendChild(btnEditar);
 
         if (esInactivo) {
             const btnReactivar = document.createElement('button');
@@ -245,15 +355,17 @@ function renderizarTablaProductos(lista) {
             btnReactivar.textContent = 'Reactivar';
             btnReactivar.className = 'btn-reactivar';
             btnReactivar.addEventListener('click', () => reactivarProductoUI(producto));
-            acciones.appendChild(btnReactivar);
+            grupoAcc.appendChild(btnReactivar);
         } else {
             const btnDesactivar = document.createElement('button');
             btnDesactivar.type = 'button';
             btnDesactivar.textContent = 'Eliminar';
             btnDesactivar.className = 'btn-peligro';
             btnDesactivar.addEventListener('click', () => desactivarProductoUI(producto));
-            acciones.appendChild(btnDesactivar);
+            grupoAcc.appendChild(btnDesactivar);
         }
+
+        acciones.appendChild(grupoAcc);
 
         fila.appendChild(codigo);
         fila.appendChild(nombre);
@@ -347,22 +459,14 @@ async function cargarProductos() {
 
         aplicarFiltroProductos();
     } catch (error) {
-        mensaje.textContent = 'Error al cargar los productos. Revisa la consola y la API.';
+        mensaje.textContent = 'Error al cargar los productos.';
         console.error(error);
     }
 }
 
-if (btnActualizar) {
-    btnActualizar.addEventListener('click', cargarProductos);
-}
-
-if (filtroProductos) {
-    filtroProductos.addEventListener('input', aplicarFiltroProductos);
-}
-
-if (chkMostrarInactivos) {
-    chkMostrarInactivos.addEventListener('change', cargarProductos);
-}
+if (btnActualizar) btnActualizar.addEventListener('click', cargarProductos);
+if (filtroProductos) filtroProductos.addEventListener('input', aplicarFiltroProductos);
+if (chkMostrarInactivos) chkMostrarInactivos.addEventListener('change', cargarProductos);
 
 // ==========================================
 // 3. LÓGICA DEL MODAL Y CREAR/EDITAR PRODUCTO
@@ -384,7 +488,7 @@ async function abrirModal(producto = null) {
     const categoriaSelect = document.getElementById('productoCategoria');
 
     if (producto) {
-        modalTitulo.textContent = 'Editar Producto';
+        modalTitulo.textContent = 'Editar producto';
         if (campoCodigoGrupo) campoCodigoGrupo.style.display = 'flex';
         document.getElementById('productoId').value = producto.id ?? '';
         document.getElementById('productoCodigo').value = producto.id ?? '';
@@ -395,7 +499,7 @@ async function abrirModal(producto = null) {
             categoriaSelect.value = String(producto.categoria.id);
         }
     } else {
-        modalTitulo.textContent = 'Nuevo Producto';
+        modalTitulo.textContent = 'Nuevo producto';
         if (campoCodigoGrupo) campoCodigoGrupo.style.display = 'none';
         formProducto.reset();
         document.getElementById('productoId').value = '';
@@ -411,32 +515,6 @@ function cerrarModal() {
 
 if (btnNuevo) btnNuevo.addEventListener('click', () => abrirModal());
 if (btnCerrarModal) btnCerrarModal.addEventListener('click', cerrarModal);
-
-window.addEventListener('click', (event) => {
-    if (event.target === modalProducto) {
-        cerrarModal();
-    }
-    if (event.target === modalCliente) {
-        cerrarModalCliente();
-    }
-    if (event.target === modalComprobante) {
-        cerrarModalComprobante();
-    }
-});
-
-window.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape') {
-        if (modalProducto && modalProducto.style.display === 'flex') {
-            cerrarModal();
-        }
-        if (modalCliente && modalCliente.style.display === 'flex') {
-            cerrarModalCliente();
-        }
-        if (modalComprobante && modalComprobante.style.display === 'flex') {
-            cerrarModalComprobante();
-        }
-    }
-});
 
 if (formProducto) {
     formProducto.addEventListener('submit', async (e) => {
@@ -580,17 +658,32 @@ function renderizarCatalogoPOS(lista) {
         return;
     }
 
+    const umbral = Number(configNegocioCache.umbralStockBajo ?? 5);
+
     lista.forEach(p => {
         const fila = document.createElement('tr');
         const stockActual = p.stockActual ?? p.stock_actual ?? p.stock ?? 0;
         const estaAgotado = stockActual <= 0;
 
+        let clasePastilla = 'pastilla-ok';
+        let textoPastilla = `${stockActual} u.`;
+        if (estaAgotado) {
+            clasePastilla = 'pastilla-agotado';
+            textoPastilla = 'Agotado';
+        } else if (stockActual <= umbral) {
+            clasePastilla = 'pastilla-bajo';
+            textoPastilla = `${stockActual} u.`;
+        }
+
         fila.innerHTML = `
-            <td>${escapeHtml(p.nombre)}</td>
-            <td>${formatoMoneda(p.precio)}</td>
-            <td><strong style="color: ${estaAgotado ? '#c62828' : '#2e7d32'}">${stockActual}</strong></td>
             <td>
-                <button type="button" class="btn-primario" ${estaAgotado ? 'disabled' : ''} style="padding: 5px 9px; font-size: 13px;">
+                <strong>${escapeHtml(p.nombre)}</strong>
+                <span class="celda-subtexto stock-movil-pos">${escapeHtml(textoPastilla)}</span>
+            </td>
+            <td class="col-num">${formatoMoneda(p.precio)}</td>
+            <td class="col-num col-stock-pos"><span class="estado-pastilla ${clasePastilla}">${escapeHtml(textoPastilla)}</span></td>
+            <td class="col-accion">
+                <button type="button" class="${estaAgotado ? 'btn-secundario' : 'btn-primario'} btn-tabla-accion" ${estaAgotado ? 'disabled' : ''}>
                     ${estaAgotado ? 'Agotado' : '+ Agregar'}
                 </button>
             </td>
@@ -651,13 +744,17 @@ function renderizarCarritoPOS() {
         const fila = document.createElement('tr');
         fila.innerHTML = `
             <td>${escapeHtml(item.nombre)}</td>
-            <td style="white-space: nowrap;">
-                <button type="button" class="btn-menos" aria-label="Disminuir cantidad">-</button>
-                <span style="margin: 0 5px;">${item.cantidad}</span>
-                <button type="button" class="btn-mas" aria-label="Aumentar cantidad">+</button>
+            <td class="col-centro">
+                <div class="control-cantidad">
+                    <button type="button" class="btn-menos" aria-label="Disminuir cantidad">-</button>
+                    <span class="cantidad-valor">${item.cantidad}</span>
+                    <button type="button" class="btn-mas" aria-label="Aumentar cantidad">+</button>
+                </div>
             </td>
-            <td style="white-space: nowrap;">${formatoMoneda(subtotal)}</td>
-            <td><button type="button" class="btn-eliminar" aria-label="Quitar ítem">❌</button></td>
+            <td class="col-num">${formatoMoneda(subtotal)}</td>
+            <td class="col-icono">
+                <button type="button" class="btn-eliminar" aria-label="Quitar ítem">${SVG_ICONO_QUITAR}</button>
+            </td>
         `;
 
         fila.querySelector('.btn-menos').addEventListener('click', () => {
@@ -760,7 +857,7 @@ async function cargarDropdownActivos(idSeleccionadoPrevio = null) {
 
         selectores.forEach(selector => {
             const valorPrevio = idSeleccionadoPrevio ?? selector.value;
-            selector.innerHTML = '<option value="">-- Elige un producto --</option>';
+            selector.innerHTML = '<option value="">Seleccionar producto...</option>';
 
             productos.forEach(p => {
                 const stock = p.stockActual ?? p.stock_actual ?? p.stock ?? 0;
@@ -777,7 +874,7 @@ async function cargarDropdownActivos(idSeleccionadoPrevio = null) {
     } catch (error) {
         console.error('Error cargando el dropdown:', error);
         selectores.forEach(selector => {
-            selector.innerHTML = '<option value="">Error al cargar data</option>';
+            selector.innerHTML = '<option value="">Error al cargar datos</option>';
         });
     }
 }
@@ -798,10 +895,7 @@ if (formIngresoStock) {
         }
 
         if (btn) btn.disabled = true;
-        if (msgEl) {
-            msgEl.style.color = '#666';
-            msgEl.textContent = 'Registrando ingreso...';
-        }
+        setEstadoMensaje(msgEl, 'Registrando ingreso...', 'cargando');
 
         try {
             const respuesta = await fetch('/api/ingresos', {
@@ -815,20 +909,18 @@ if (formIngresoStock) {
             }
 
             const resData = await respuesta.json();
-            if (msgEl) {
-                msgEl.style.color = '#2e7d32';
-                msgEl.textContent = `✅ Ingreso guardado. Nuevo stock: ${resData.stockActual} · Costo promedio: ${formatoMoneda(resData.costoPromedio)}`;
-            }
+            setEstadoMensaje(
+                msgEl,
+                `Ingreso guardado. Nuevo stock: ${resData.stockActual} · Costo promedio: ${formatoMoneda(resData.costoPromedio)}`,
+                'ok'
+            );
 
             document.getElementById('cantidadIngreso').value = '';
             document.getElementById('precioCompraIngreso').value = '';
             await cargarDropdownActivos(productoId);
             await cargarKardexProducto(productoId);
         } catch (error) {
-            if (msgEl) {
-                msgEl.style.color = '#c62828';
-                msgEl.textContent = `❌ ${error.message}`;
-            }
+            setEstadoMensaje(msgEl, error.message, 'error');
             console.error('Error al registrar ingreso:', error);
         } finally {
             if (btn) btn.disabled = false;
@@ -852,10 +944,7 @@ if (formAjusteInventario) {
         }
 
         if (btn) btn.disabled = true;
-        if (msgEl) {
-            msgEl.style.color = '#666';
-            msgEl.textContent = 'Registrando ajuste...';
-        }
+        setEstadoMensaje(msgEl, 'Registrando ajuste...', 'cargando');
 
         try {
             const respuesta = await fetch('/api/ajustes-inventario', {
@@ -869,19 +958,17 @@ if (formAjusteInventario) {
             }
 
             const resData = await respuesta.json();
-            if (msgEl) {
-                msgEl.style.color = '#2e7d32';
-                msgEl.textContent = `✅ Ajuste (${resData.motivo}) guardado. Stock actual: ${resData.stockActual}`;
-            }
+            setEstadoMensaje(
+                msgEl,
+                `Ajuste (${resData.motivo}) guardado. Stock actual: ${resData.stockActual}`,
+                'ok'
+            );
 
             document.getElementById('cantidadAjuste').value = '';
             await cargarDropdownActivos(productoId);
             await cargarKardexProducto(productoId);
         } catch (error) {
-            if (msgEl) {
-                msgEl.style.color = '#c62828';
-                msgEl.textContent = `❌ ${error.message}`;
-            }
+            setEstadoMensaje(msgEl, error.message, 'error');
             console.error('Error al registrar ajuste:', error);
         } finally {
             if (btn) btn.disabled = false;
@@ -920,12 +1007,12 @@ async function cargarKardexProducto(idSeleccionado) {
 
         if (kardexResumen) {
             kardexResumen.innerHTML = `
-                <span><strong>Producto:</strong> ${escapeHtml(reporteKardex.productoNombre)}</span>
-                <span><strong>Stock actual:</strong> ${reporteKardex.stockActual ?? 0} u.</span>
-                <span><strong>Costo prom.:</strong> ${formatoMoneda(reporteKardex.costoPromedioActual)}</span>
-                <span><strong>Valor inventario:</strong> ${formatoMoneda(reporteKardex.valorInventario)}</span>
-                <span><strong>Entradas:</strong> ${reporteKardex.totalEntradas ?? 0} u.</span>
-                <span><strong>Salidas:</strong> ${reporteKardex.totalSalidas ?? 0} u.</span>
+                <span>Producto<strong>${escapeHtml(reporteKardex.productoNombre)}</strong></span>
+                <span>Stock actual<strong>${reporteKardex.stockActual ?? 0} u.</strong></span>
+                <span>Costo prom.<strong>${formatoMoneda(reporteKardex.costoPromedioActual)}</strong></span>
+                <span>Valor inventario<strong>${formatoMoneda(reporteKardex.valorInventario)}</strong></span>
+                <span>Entradas<strong>${reporteKardex.totalEntradas ?? 0} u.</strong></span>
+                <span>Salidas<strong>${reporteKardex.totalSalidas ?? 0} u.</strong></span>
             `;
         }
 
@@ -938,26 +1025,26 @@ async function cargarKardexProducto(idSeleccionado) {
 
         movimientos.forEach(mov => {
             const fila = document.createElement('tr');
-            const fechaFormateada = mov.fecha ? new Date(mov.fecha).toLocaleString() : '-';
+            const fechaFormateada = mov.fecha ? new Date(mov.fecha).toLocaleString('es-PE') : '-';
 
-            const entCant = mov.entradaCantidad != null ? mov.entradaCantidad : '-';
-            const entVal = mov.entradaCostoTotal != null ? formatoMoneda(mov.entradaCostoTotal) : '-';
+            const entCant = mov.entradaCantidad != null ? mov.entradaCantidad : '—';
+            const entVal = mov.entradaCostoTotal != null ? formatoMoneda(mov.entradaCostoTotal) : '—';
 
-            const salCant = mov.salidaCantidad != null ? mov.salidaCantidad : '-';
-            const salVal = mov.salidaCostoTotal != null ? formatoMoneda(mov.salidaCostoTotal) : '-';
+            const salCant = mov.salidaCantidad != null ? mov.salidaCantidad : '—';
+            const salVal = mov.salidaCostoTotal != null ? formatoMoneda(mov.salidaCostoTotal) : '—';
 
-            const saldCant = mov.saldoCantidad != null ? mov.saldoCantidad : '-';
-            const saldVal = mov.saldoCostoTotal != null ? formatoMoneda(mov.saldoCostoTotal) : '-';
+            const saldCant = mov.saldoCantidad != null ? mov.saldoCantidad : '—';
+            const saldVal = mov.saldoCostoTotal != null ? formatoMoneda(mov.saldoCostoTotal) : '—';
 
             fila.innerHTML = `
                 <td>${escapeHtml(fechaFormateada)}</td>
                 <td><strong>${escapeHtml(mov.concepto || mov.tipo || '-')}</strong></td>
-                <td style="color: #2e7d32; background-color: #f1f8e9;">${entCant}</td>
-                <td style="color: #2e7d32; background-color: #f1f8e9;">${entVal}</td>
-                <td style="color: #c62828; background-color: #ffebee;">${salCant}</td>
-                <td style="color: #c62828; background-color: #ffebee;">${salVal}</td>
-                <td style="font-weight: bold; color: #1565c0; background-color: #e3f2fd;">${saldCant}</td>
-                <td style="font-weight: bold; color: #1565c0; background-color: #e3f2fd;">${saldVal}</td>
+                <td class="celda-kardex-entrada">${escapeHtml(entCant)}</td>
+                <td class="celda-kardex-entrada">${escapeHtml(entVal)}</td>
+                <td class="celda-kardex-salida">${escapeHtml(salCant)}</td>
+                <td class="celda-kardex-salida">${escapeHtml(salVal)}</td>
+                <td class="celda-kardex-saldo">${escapeHtml(saldCant)}</td>
+                <td class="celda-kardex-saldo">${escapeHtml(saldVal)}</td>
             `;
 
             tablaKardexBody.appendChild(fila);
@@ -965,7 +1052,7 @@ async function cargarKardexProducto(idSeleccionado) {
     } catch (error) {
         console.error('Error al cargar el Kardex:', error);
         if (tablaKardexBody) {
-            tablaKardexBody.innerHTML = `<tr><td colspan="8" class="celda-vacia" style="color:#c62828;">${escapeHtml(error.message)}</td></tr>`;
+            tablaKardexBody.innerHTML = `<tr><td colspan="8" class="celda-vacia">${escapeHtml(error.message)}</td></tr>`;
         }
     }
 }
@@ -1006,8 +1093,8 @@ async function cargarReportesVentas() {
         const totalIngresos = lista.reduce((acc, v) => acc + Number(v.total ?? 0), 0);
         if (resumen) {
             resumen.innerHTML = `
-                <span><strong>Total de ventas:</strong> ${lista.length}</span>
-                <span><strong>Ingresos acumulados:</strong> ${formatoMoneda(totalIngresos)}</span>
+                <span>Total de ventas<strong>${lista.length}</strong></span>
+                <span>Ingresos acumulados<strong>${formatoMoneda(totalIngresos)}</strong></span>
             `;
         }
 
@@ -1019,18 +1106,20 @@ async function cargarReportesVentas() {
 
         lista.forEach(venta => {
             const fila = document.createElement('tr');
-            const fecha = venta.fecha ? new Date(venta.fecha).toLocaleString() : '-';
+            const fecha = venta.fecha ? new Date(venta.fecha).toLocaleString('es-PE') : '-';
             const itemsTexto = Array.isArray(venta.detalles)
                 ? venta.detalles.map(d => `${d.cantidad}x ${d.productoNombre}`).join(', ')
                 : '-';
 
             fila.innerHTML = `
-                <td>#${venta.id}</td>
+                <td class="col-codigo">#${escapeHtml(venta.id)}</td>
                 <td>${escapeHtml(fecha)}</td>
                 <td>${escapeHtml(venta.cliente || 'Público General')}</td>
                 <td>${escapeHtml(itemsTexto)}</td>
-                <td><strong>${formatoMoneda(venta.total)}</strong></td>
-                <td><button type="button" class="btn-editar btn-ver-comprobante">🧾 QR</button></td>
+                <td class="col-num"><strong>${formatoMoneda(venta.total)}</strong></td>
+                <td class="col-accion">
+                    <button type="button" class="btn-editar btn-ver-comprobante">${SVG_ICONO_QR}<span>QR</span></button>
+                </td>
             `;
             fila.querySelector('.btn-ver-comprobante').addEventListener('click', () => {
                 mostrarComprobanteVenta(venta);
@@ -1039,7 +1128,7 @@ async function cargarReportesVentas() {
         });
     } catch (error) {
         console.error('Error cargando reportes:', error);
-        tbody.innerHTML = '<tr><td colspan="6" class="celda-vacia" style="color:#c62828;">Error al cargar las ventas.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" class="celda-vacia">Error al cargar las ventas.</td></tr>';
     }
 }
 
@@ -1050,22 +1139,13 @@ if (btnActualizarReportes) {
 // ==========================================
 // 8. CONFIGURACIÓN: DATOS DEL NEGOCIO Y CRUD DE CATEGORÍAS
 // ==========================================
-let configNegocioCache = {
-    nombreNegocio: 'Panadería Miguelito',
-    ruc: '',
-    direccion: '',
-    telefono: '',
-    serieComprobante: 'B001',
-    mensajeTicket: '¡Gracias por su preferencia!',
-    umbralStockBajo: 5
-};
-
 async function cargarConfiguracionNegocio() {
     try {
         const respuesta = await fetch('/api/configuracion');
         if (!respuesta.ok) return;
         const data = await respuesta.json();
         configNegocioCache = { ...configNegocioCache, ...data };
+        sincronizarMarcaUI();
 
         const setVal = (id, val) => {
             const el = document.getElementById(id);
@@ -1079,8 +1159,7 @@ async function cargarConfiguracionNegocio() {
         setVal('cfgMensajeTicket', configNegocioCache.mensajeTicket);
         setVal('cfgUmbralStock', configNegocioCache.umbralStockBajo ?? 5);
 
-        const msgConfig = document.getElementById('mensajeConfig');
-        if (msgConfig) msgConfig.textContent = '';
+        setEstadoMensaje(document.getElementById('mensajeConfig'), '');
     } catch (error) {
         console.error('Error al cargar configuración del negocio:', error);
     }
@@ -1104,18 +1183,12 @@ if (formConfiguracionNegocio) {
         };
 
         if (!payload.nombreNegocio || !payload.serieComprobante) {
-            if (msgEl) {
-                msgEl.style.color = '#c62828';
-                msgEl.textContent = '❌ El nombre comercial y la serie son obligatorios.';
-            }
+            setEstadoMensaje(msgEl, 'El nombre comercial y la serie son obligatorios.', 'error');
             return;
         }
 
         if (btn) btn.disabled = true;
-        if (msgEl) {
-            msgEl.style.color = '#666';
-            msgEl.textContent = 'Guardando configuración...';
-        }
+        setEstadoMensaje(msgEl, 'Guardando configuración...', 'cargando');
 
         try {
             const respuesta = await fetch('/api/configuracion', {
@@ -1129,16 +1202,11 @@ if (formConfiguracionNegocio) {
             }
 
             configNegocioCache = await respuesta.json();
-            if (msgEl) {
-                msgEl.style.color = '#2e7d32';
-                msgEl.textContent = '✅ Configuración guardada correctamente.';
-            }
+            sincronizarMarcaUI();
+            setEstadoMensaje(msgEl, 'Configuración guardada correctamente.', 'ok');
             mostrarToast('Configuración actualizada.', 'ok');
         } catch (error) {
-            if (msgEl) {
-                msgEl.style.color = '#c62828';
-                msgEl.textContent = `❌ ${error.message}`;
-            }
+            setEstadoMensaje(msgEl, error.message, 'error');
         } finally {
             if (btn) btn.disabled = false;
         }
@@ -1153,7 +1221,7 @@ function resetearFormCategoria() {
 
     if (idInput) idInput.value = '';
     if (nomInput) nomInput.value = '';
-    if (btnGuardar) btnGuardar.textContent = 'Crear Categoría';
+    if (btnGuardar) btnGuardar.textContent = 'Crear categoría';
     if (btnCancelar) btnCancelar.style.display = 'none';
 }
 
@@ -1168,8 +1236,8 @@ function iniciarEdicionCategoria(cat) {
         nomInput.value = cat.nombre;
         nomInput.focus();
     }
-    if (btnGuardar) btnGuardar.textContent = 'Guardar Cambios';
-    if (btnCancelar) btnCancelar.style.display = 'inline-block';
+    if (btnGuardar) btnGuardar.textContent = 'Guardar cambios';
+    if (btnCancelar) btnCancelar.style.display = 'inline-flex';
 }
 
 async function eliminarCategoriaConfig(cat) {
@@ -1194,8 +1262,7 @@ async function eliminarCategoriaConfig(cat) {
 
 async function cargarTablaCategoriasConfig() {
     const tbody = document.getElementById('tablaCategoriasConfig');
-    const msgEl = document.getElementById('mensajeCategoria');
-    if (msgEl) msgEl.textContent = '';
+    setEstadoMensaje(document.getElementById('mensajeCategoria'), '');
 
     await cargarCategoriasSelect();
     if (!tbody) return;
@@ -1210,13 +1277,16 @@ async function cargarTablaCategoriasConfig() {
         const fila = document.createElement('tr');
 
         const tdId = document.createElement('td');
+        tdId.className = 'col-codigo';
         tdId.textContent = cat.id;
 
         const tdNombre = document.createElement('td');
         tdNombre.textContent = cat.nombre;
 
         const tdAcc = document.createElement('td');
-        tdAcc.className = 'celda-acciones';
+        tdAcc.className = 'col-accion';
+        const grupo = document.createElement('div');
+        grupo.className = 'celda-acciones';
 
         const btnEdit = document.createElement('button');
         btnEdit.type = 'button';
@@ -1230,8 +1300,9 @@ async function cargarTablaCategoriasConfig() {
         btnDel.textContent = 'Eliminar';
         btnDel.addEventListener('click', () => eliminarCategoriaConfig(cat));
 
-        tdAcc.appendChild(btnEdit);
-        tdAcc.appendChild(btnDel);
+        grupo.appendChild(btnEdit);
+        grupo.appendChild(btnDel);
+        tdAcc.appendChild(grupo);
 
         fila.appendChild(tdId);
         fila.appendChild(tdNombre);
@@ -1256,10 +1327,7 @@ if (formNuevaCategoria) {
         const nombre = input ? input.value.trim() : '';
 
         if (!nombre) {
-            if (msgEl) {
-                msgEl.style.color = '#c62828';
-                msgEl.textContent = '❌ Ingresa un nombre válido para la categoría.';
-            }
+            setEstadoMensaje(msgEl, 'Ingresa un nombre válido para la categoría.', 'error');
             return;
         }
 
@@ -1268,10 +1336,7 @@ if (formNuevaCategoria) {
         const url = esEdicion ? `/api/categorias/${encodeURIComponent(idEdit)}` : '/api/categorias';
 
         if (btn) btn.disabled = true;
-        if (msgEl) {
-            msgEl.style.color = '#666';
-            msgEl.textContent = esEdicion ? 'Actualizando categoría...' : 'Creando categoría...';
-        }
+        setEstadoMensaje(msgEl, esEdicion ? 'Actualizando categoría...' : 'Creando categoría...', 'cargando');
 
         try {
             const respuesta = await fetch(url, {
@@ -1287,17 +1352,15 @@ if (formNuevaCategoria) {
             const guardada = await respuesta.json();
             resetearFormCategoria();
             await cargarTablaCategoriasConfig();
-            if (msgEl) {
-                msgEl.style.color = '#2e7d32';
-                msgEl.textContent = esEdicion
-                    ? `✅ Categoría #${guardada.id} actualizada a "${guardada.nombre}".`
-                    : `✅ Categoría "${guardada.nombre}" creada (ID #${guardada.id}).`;
-            }
+            setEstadoMensaje(
+                msgEl,
+                esEdicion
+                    ? `Categoría #${guardada.id} actualizada a "${guardada.nombre}".`
+                    : `Categoría "${guardada.nombre}" creada (ID #${guardada.id}).`,
+                'ok'
+            );
         } catch (error) {
-            if (msgEl) {
-                msgEl.style.color = '#c62828';
-                msgEl.textContent = `❌ ${error.message}`;
-            }
+            setEstadoMensaje(msgEl, error.message, 'error');
         } finally {
             if (btn) btn.disabled = false;
         }
@@ -1331,7 +1394,7 @@ function actualizarDatalistClientesPOS(lista) {
 
     if (posSelectorCliente) {
         const valorPrevio = posSelectorCliente.value;
-        posSelectorCliente.innerHTML = '<option value="">-- Público General (o escribir otro) --</option>';
+        posSelectorCliente.innerHTML = '<option value="">Público General</option>';
         lista.forEach(c => {
             const opt = document.createElement('option');
             opt.value = c.nombre;
@@ -1372,22 +1435,29 @@ function renderizarTablaClientes(lista) {
         const fila = document.createElement('tr');
 
         const tdId = document.createElement('td');
+        tdId.className = 'col-codigo';
         tdId.textContent = cliente.id ?? '-';
 
         const tdNombre = document.createElement('td');
-        tdNombre.textContent = cliente.nombre ?? '-';
+        const strongNom = document.createElement('strong');
+        strongNom.textContent = cliente.nombre ?? '-';
+        tdNombre.appendChild(strongNom);
 
         const tdDoc = document.createElement('td');
-        tdDoc.textContent = cliente.documento || '-';
+        tdDoc.className = 'col-codigo';
+        tdDoc.textContent = cliente.documento || '—';
 
         const tdTel = document.createElement('td');
-        tdTel.textContent = cliente.telefono || '-';
+        tdTel.className = 'col-tel';
+        tdTel.textContent = cliente.telefono || '—';
 
         const tdEmail = document.createElement('td');
-        tdEmail.textContent = cliente.email || '-';
+        tdEmail.textContent = cliente.email || '—';
 
         const tdAcciones = document.createElement('td');
-        tdAcciones.className = 'celda-acciones';
+        tdAcciones.className = 'col-accion';
+        const grupo = document.createElement('div');
+        grupo.className = 'celda-acciones';
 
         const btnEditar = document.createElement('button');
         btnEditar.type = 'button';
@@ -1401,8 +1471,9 @@ function renderizarTablaClientes(lista) {
         btnEliminar.className = 'btn-peligro';
         btnEliminar.addEventListener('click', () => eliminarCliente(cliente));
 
-        tdAcciones.appendChild(btnEditar);
-        tdAcciones.appendChild(btnEliminar);
+        grupo.appendChild(btnEditar);
+        grupo.appendChild(btnEliminar);
+        tdAcciones.appendChild(grupo);
 
         fila.appendChild(tdId);
         fila.appendChild(tdNombre);
@@ -1458,7 +1529,7 @@ function abrirModalCliente(cliente = null) {
     if (!modalCliente) return;
 
     if (cliente) {
-        modalClienteTitulo.textContent = 'Editar Cliente';
+        modalClienteTitulo.textContent = 'Editar cliente';
         document.getElementById('clienteId').value = cliente.id ?? '';
         document.getElementById('clienteNombre').value = cliente.nombre ?? '';
         document.getElementById('clienteDocumento').value = cliente.documento ?? '';
@@ -1466,7 +1537,7 @@ function abrirModalCliente(cliente = null) {
         document.getElementById('clienteEmail').value = cliente.email ?? '';
         document.getElementById('clienteDireccion').value = cliente.direccion ?? '';
     } else {
-        modalClienteTitulo.textContent = 'Nuevo Cliente';
+        modalClienteTitulo.textContent = 'Nuevo cliente';
         formCliente?.reset();
         document.getElementById('clienteId').value = '';
     }
@@ -1562,14 +1633,14 @@ function mostrarComprobanteVenta(venta) {
     if (!modalComprobante || !venta) return;
 
     const numero = formatearNumeroComprobante(venta.id);
-    const fechaTexto = venta.fecha ? new Date(venta.fecha).toLocaleString() : new Date().toLocaleString();
+    const fechaTexto = venta.fecha ? new Date(venta.fecha).toLocaleString('es-PE') : new Date().toLocaleString('es-PE');
     const clienteTexto = venta.cliente || 'Público General';
     const totalTexto = formatoMoneda(venta.total);
     const detalles = Array.isArray(venta.detalles) ? venta.detalles : [];
 
     const marcaEl = document.getElementById('comprobanteMarca');
     if (marcaEl) {
-        marcaEl.textContent = `🥖 ${(configNegocioCache.nombreNegocio || 'Panadería Miguelito').toUpperCase()}`;
+        marcaEl.textContent = (configNegocioCache.nombreNegocio || 'Panadería Miguelito').toUpperCase();
     }
     const datosNegEl = document.getElementById('comprobanteDatosNegocio');
     if (datosNegEl) {
@@ -1615,9 +1686,9 @@ function mostrarComprobanteVenta(venta) {
             try {
                 new QRCode(qrContenedor, {
                     text: textoQR,
-                    width: 156,
-                    height: 156,
-                    colorDark: '#38251f',
+                    width: 148,
+                    height: 148,
+                    colorDark: '#2a1816',
                     colorLight: '#ffffff',
                     correctLevel: QRCode.CorrectLevel.L
                 });
@@ -1626,9 +1697,9 @@ function mostrarComprobanteVenta(venta) {
                 qrContenedor.innerHTML = '';
                 new QRCode(qrContenedor, {
                     text: `MIGUELITO|${numero}|${totalTexto}`,
-                    width: 156,
-                    height: 156,
-                    colorDark: '#38251f',
+                    width: 148,
+                    height: 148,
+                    colorDark: '#2a1816',
                     colorLight: '#ffffff',
                     correctLevel: QRCode.CorrectLevel.L
                 });
@@ -1651,10 +1722,25 @@ if (btnImprimirComprobante) {
     btnImprimirComprobante.addEventListener('click', () => window.print());
 }
 
+window.addEventListener('click', (event) => {
+    if (event.target === modalProducto) cerrarModal();
+    if (event.target === modalCliente) cerrarModalCliente();
+    if (event.target === modalComprobante) cerrarModalComprobante();
+});
+
+window.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') {
+        if (modalProducto && modalProducto.style.display === 'flex') cerrarModal();
+        if (modalCliente && modalCliente.style.display === 'flex') cerrarModalCliente();
+        if (modalComprobante && modalComprobante.style.display === 'flex') cerrarModalComprobante();
+    }
+});
+
 // ==========================================
 // INICIALIZACIÓN
 // ==========================================
 cargarConfiguracionNegocio().finally(() => {
+    sincronizarMarcaUI();
     cargarCategoriasSelect();
     navegarA(window.location.hash || '#inicio', false);
 });
