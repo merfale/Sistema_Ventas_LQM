@@ -1,0 +1,201 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-26T21:14:30Z",
+  "title": "Design System: Panadería Miguelito",
+  "extensions": {
+    "colorMeta": {
+      "blush": {
+        "role": "primary",
+        "displayName": "Rosa Pétalo",
+        "canonical": "#f8bfb8",
+        "tonalRamp": ["#4a1e1a", "#6f322c", "#964b43", "#be6a62", "#e09289", "#f8bfb8", "#fbd7d2", "#fef1ef"]
+      },
+      "rose": {
+        "role": "primary",
+        "displayName": "Rosa Empolvado",
+        "canonical": "#d37f7f",
+        "tonalRamp": ["#3f1919", "#622b2b", "#864040", "#ac5c5c", "#d37f7f", "#e2a4a4", "#f0cbcb", "#faecec"]
+      },
+      "russet": {
+        "role": "primary",
+        "displayName": "Terracota Profundo",
+        "canonical": "#a1493f",
+        "tonalRamp": ["#35120f", "#531f1a", "#702e27", "#883a31", "#a1493f", "#c16f66", "#df9f98", "#f7dcd9"]
+      },
+      "caramel": {
+        "role": "secondary",
+        "displayName": "Caramelo Tostado",
+        "canonical": "#b5824b",
+        "tonalRamp": ["#39240e", "#563818", "#724e26", "#946838", "#b5824b", "#cca273", "#e2c4a1", "#f6ebdc"]
+      },
+      "ochre": {
+        "role": "secondary",
+        "displayName": "Ocre Dorado",
+        "canonical": "#cc8f3f",
+        "tonalRamp": ["#3d2609", "#5c3b11", "#7a5019", "#a36e28", "#cc8f3f", "#ddae6e", "#edd0a5", "#faf0df"]
+      },
+      "bg": {
+        "role": "neutral",
+        "displayName": "Porcelana Cálida",
+        "canonical": "#faf6f4",
+        "tonalRamp": ["#2a1816", "#4b3330", "#6b4c48", "#8f6f6a", "#b89d98", "#dec3bd", "#f2e5e2", "#faf6f4"]
+      },
+      "sheet": {
+        "role": "neutral",
+        "displayName": "Pliego Blanco",
+        "canonical": "#ffffff",
+        "tonalRamp": ["#2a1816", "#4f3b38", "#765f5b", "#9e8884", "#c5b3af", "#e3d6d3", "#f6efed", "#ffffff"]
+      },
+      "sidebar": {
+        "role": "neutral",
+        "displayName": "Lino Rubor",
+        "canonical": "#f5e9e6",
+        "tonalRamp": ["#331d1a", "#553632", "#78534e", "#9c746e", "#c29c96", "#dfbfb9", "#f5e9e6", "#fbf5f3"]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Tinta Cacao",
+        "canonical": "#2a1816",
+        "tonalRamp": ["#190d0c", "#2a1816", "#472e2b", "#6b4c48", "#8d6b66", "#b59691", "#dac4c0", "#f4eae8"]
+      }
+    },
+    "typographyMeta": {
+      "headline": { "displayName": "Headline", "purpose": "Encabezado principal único de cada módulo." },
+      "title": { "displayName": "Title", "purpose": "Títulos de tarjetas en Inicio y cabeceras de modal." },
+      "subtitle": { "displayName": "Subtitle", "purpose": "Encabezados de subpaneles en POS, Inventario y Configuración." },
+      "body": { "displayName": "Body", "purpose": "Texto operativo en formularios, tablas y controles." },
+      "label": { "displayName": "Label", "purpose": "Cabeceras de tabla en mayúsculas y metadatos de resumen." },
+      "mono": { "displayName": "Mono Tabular", "purpose": "Precios S/, códigos ID, teléfonos, serie fiscal y saldos de Kardex." }
+    },
+    "shadows": [
+      {
+        "name": "shadow-modal",
+        "value": "0 20px 44px -12px rgba(43, 24, 22, 0.24), 0 4px 14px -2px rgba(43, 24, 22, 0.1)",
+        "purpose": "Elevación direccional exclusiva para modales sobre fondo con blur."
+      },
+      {
+        "name": "shadow-toast",
+        "value": "0 12px 28px -6px rgba(43, 24, 22, 0.25)",
+        "purpose": "Elevación para notificaciones transitorias en esquina inferior derecha."
+      }
+    ],
+    "motion": [
+      {
+        "name": "ease-out",
+        "value": "cubic-bezier(0.22, 1, 0.36, 1)",
+        "purpose": "Curva exponencial rápida para estados interactivos y apertura de modales."
+      },
+      {
+        "name": "duration",
+        "value": "180ms",
+        "purpose": "Duración uniforme de transiciones de estado en entorno de caja."
+      }
+    ],
+    "breakpoints": [
+      { "name": "pos-stack", "value": "1100px" },
+      { "name": "tablet", "value": "900px" },
+      { "name": "mobile", "value": "680px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Acción principal de creación, guardado o confirmación de venta.",
+      "html": "<button type=\"button\" class=\"ds-btn-primary\">Confirmar venta</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; padding: 9px 16px; border-radius: 10px; border: 1px solid #a1493f; background: #a1493f; color: #ffffff; font-family: 'Archivo', system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background 180ms cubic-bezier(0.22, 1, 0.36, 1), transform 180ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-primary:hover { background: #883a31; border-color: #883a31; } .ds-btn-primary:active { background: #702e27; transform: translateY(1px); } .ds-btn-primary:focus-visible { outline: 2px solid #a1493f; outline-offset: 2px; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Acción secundaria uniforme para Actualizar, Cancelar y Cerrar.",
+      "html": "<button type=\"button\" class=\"ds-btn-secondary\">Actualizar</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; padding: 9px 16px; border-radius: 10px; border: 1px solid #dec3bd; background: #fcf7f5; color: #2a1816; font-family: 'Archivo', system-ui, sans-serif; font-size: 0.875rem; font-weight: 600; cursor: pointer; transition: background 180ms cubic-bezier(0.22, 1, 0.36, 1), border-color 180ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-secondary:hover { background: #f5e9e6; border-color: #d37f7f; } .ds-btn-secondary:focus-visible { outline: 2px solid #a1493f; outline-offset: 2px; }"
+    },
+    {
+      "name": "Table Action Pair",
+      "kind": "button",
+      "refersTo": "button-edit",
+      "description": "Acciones compactas por fila para editar/QR y eliminar.",
+      "html": "<div class=\"ds-row-actions\"><button type=\"button\" class=\"ds-btn-edit\">Editar</button><button type=\"button\" class=\"ds-btn-danger\">Eliminar</button></div>",
+      "css": ".ds-row-actions { display: inline-flex; gap: 6px; } .ds-btn-edit, .ds-btn-danger { padding: 5px 11px; border-radius: 6px; font-family: 'Archivo', system-ui, sans-serif; font-size: 0.8125rem; font-weight: 600; cursor: pointer; transition: background 180ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms cubic-bezier(0.22, 1, 0.36, 1); } .ds-btn-edit { background: #fcf3e3; color: #7a5019; border: 1px solid #ecd3aa; } .ds-btn-edit:hover { background: #cc8f3f; color: #ffffff; border-color: #cc8f3f; } .ds-btn-danger { background: #fceceb; color: #8f2d24; border: 1px solid #f0c2bd; } .ds-btn-danger:hover { background: #a1493f; color: #ffffff; border-color: #a1493f; }"
+    },
+    {
+      "name": "Search Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Buscador de catálogo y clientes con icono vectorial y foco en rosa empolvado.",
+      "html": "<div class=\"ds-search\"><svg viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"11\" cy=\"11\" r=\"7\"/><line x1=\"20\" y1=\"20\" x2=\"16.2\" y2=\"16.2\"/></svg><input type=\"search\" class=\"ds-input\" placeholder=\"Buscar por ID o nombre...\"></div>",
+      "css": ".ds-search { position: relative; max-width: 340px; } .ds-search svg { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: #7d5852; pointer-events: none; } .ds-input { width: 100%; padding: 9px 12px 9px 36px; border: 1px solid #dec3bd; border-radius: 10px; background: #ffffff; color: #2a1816; font-family: 'Archivo', system-ui, sans-serif; font-size: 0.875rem; } .ds-input::placeholder { color: #7d5852; opacity: 1; } .ds-input:focus { outline: none; border-color: #d37f7f; box-shadow: 0 0 0 3px rgba(211, 127, 127, 0.22); }"
+    },
+    {
+      "name": "Sidebar Navigation Item",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Elemento activo del riel lateral sobre lino rubor con marco en rosa empolvado.",
+      "html": "<nav class=\"ds-nav\"><a href=\"#\" class=\"ds-nav-link ds-active\"><svg viewBox=\"0 0 24 24\" width=\"18\" height=\"18\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z\"/><path d=\"M3 6h18\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/></svg><span>Ventas</span></a></nav>",
+      "css": ".ds-nav { background: #f5e9e6; padding: 12px; border-radius: 12px; max-width: 220px; } .ds-nav-link { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 10px; text-decoration: none; font-family: 'Archivo', system-ui, sans-serif; font-size: 0.9rem; font-weight: 650; color: #a1493f; background: #ffffff; border: 1px solid #d37f7f; } .ds-nav-link:focus-visible { outline: 2px solid #a1493f; outline-offset: 2px; }"
+    },
+    {
+      "name": "Status & Category Pills",
+      "kind": "chip",
+      "description": "Etiquetas cápsula para categoría, stock saludable, stock bajo y agotado.",
+      "html": "<div class=\"ds-pills\"><span class=\"ds-pill-cat\">Panes</span><span class=\"ds-pill-ok\">144 u.</span><span class=\"ds-pill-low\">4 u.</span><span class=\"ds-pill-out\">Agotado (0)</span></div>",
+      "css": ".ds-pills { display: inline-flex; gap: 8px; flex-wrap: wrap; font-family: 'Archivo', system-ui, sans-serif; font-size: 0.75rem; font-weight: 600; } .ds-pills span { padding: 2px 9px; border-radius: 999px; } .ds-pill-cat { background: #f9f1e7; border: 1px solid #ead6bc; color: #724e26; } .ds-pill-ok { background: #eef7f0; border: 1px solid #c5e1cc; color: #2d5a3c; } .ds-pill-low { background: #fcf3e3; border: 1px solid #edd2a4; color: #7a5019; } .ds-pill-out { background: #fdebe8; border: 1px solid #f8bfb8; color: #a1493f; }"
+    },
+    {
+      "name": "Home Module Card",
+      "kind": "card",
+      "refersTo": "card-sheet",
+      "description": "Tarjeta navegable de Inicio con icono sobre muestra sólida de la paleta y KPI tabular.",
+      "html": "<article class=\"ds-card\"><div class=\"ds-card-top\"><span class=\"ds-card-icon\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z\"/><path d=\"M3 6h18\"/><path d=\"M16 10a4 4 0 0 1-8 0\"/></svg></span><svg class=\"ds-card-arrow\" viewBox=\"0 0 24 24\" width=\"16\" height=\"16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"><path d=\"M7 17 17 7\"/><path d=\"M8 7h9v9\"/></svg></div><h3>Ventas</h3><small>2 ventas · S/ 16.50</small></article>",
+      "css": ".ds-card { background: #ffffff; border: 1px solid #ead9d5; border-radius: 14px; padding: 24px; max-width: 280px; display: flex; flex-direction: column; gap: 10px; font-family: 'Archivo', system-ui, sans-serif; transition: border-color 180ms cubic-bezier(0.22, 1, 0.36, 1), background 180ms cubic-bezier(0.22, 1, 0.36, 1); cursor: pointer; } .ds-card:hover { border-color: #d37f7f; background: #fcf7f5; } .ds-card-top { display: flex; justify-content: space-between; align-items: center; } .ds-card-icon { width: 42px; height: 42px; border-radius: 10px; background: #a1493f; color: #ffffff; display: inline-flex; align-items: center; justify-content: center; } .ds-card-arrow { color: #6b4c48; } .ds-card h3 { margin: 0; font-size: 1.125rem; color: #2a1816; } .ds-card small { font-family: 'Chivo Mono', monospace; font-size: 0.875rem; color: #6b4c48; font-variant-numeric: tabular-nums; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Papelería Cálida de Obrador",
+    "overview": "Panadería Miguelito es una herramienta operativa de mostrador y almacén diseñada con la serenidad de una papelería artesanal cálida y la disciplina numérica de un libro contable. La interfaz elimina por completo el ruido textual, los subtítulos obvios y los emojis decorativos para dejar que la paleta botánica terracota-rosa-ocre y la tipografía tabular ordenen los siete módulos habituales del negocio.\n\nEl sistema trabaja sobre superficies luminosas y planas en reposo, donde cada archivo, tabla y formulario se separa mediante filetes estructurales de `1px` y acentos precisos en rosa empolvado y terracota profundo. El contraste está calibrado para jornadas largas bajo iluminación intensa de mostrador, manteniendo continuidad directa con la impresión térmica de `80mm` del comprobante con código QR.",
+    "keyCharacteristics": [
+      "Silencio verbal: títulos directos y etiquetas claras sin descripciones redundantes.",
+      "Paleta botánica fijada de 5 tonos (`#f8bfb8`, `#d37f7f`, `#a1493f`, `#b5824b`, `#cc8f3f`) sobre porcelana cálida (`#faf6f4`) y pliegos blancos (`#ffffff`).",
+      "Elevación única por plano: bordes limpios de `1px` en reposo y sombra direccional reservada solo para modales y notificaciones toast.",
+      "Cifras tabulares en `Chivo Mono` alineadas a la derecha para precios en soles (`S/`), cantidades, teléfonos y saldos de Kardex."
+    ],
+    "rules": [
+      {
+        "name": "The Quiet Rose Rule",
+        "body": "El tono `rose` (`#d37f7f`) actúa como filete arquitectónico en cabeceras de tabla, pestañas activas y focos, nunca como relleno de texto con bajo contraste.",
+        "section": "colors"
+      },
+      {
+        "name": "The Warm Neutral Rule",
+        "body": "Ningún gris neutro puro (`#666`, `#ccc`, `#eee`) entra en la interfaz; toda superficie y tinta hereda el matiz cálido de la paleta principal.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Right-Edge Rule",
+        "body": "Todo precio, subtotal, cantidad en Kardex y total se compone en `Chivo Mono` con `font-variant-numeric: tabular-nums` alineado al margen derecho.",
+        "section": "typography"
+      },
+      {
+        "name": "The Single-Elevation Rule",
+        "body": "Ninguna tarjeta o panel combina borde de `1px` con sombra difusa en reposo; las superficies fijas usan solo borde y las flotantes usan solo sombra.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do usar `Chivo Mono` con `tabular-nums` y alineación derecha en precios, teléfonos, códigos, subtotales y columnas del Kardex.",
+      "Do mantener una única jerarquía de botón (`btn-secundario` para `Actualizar`, `btn-primario` para envíos principales) en todos los módulos.",
+      "Do usar iconos SVG lineales consistentes de `1.75px`–`2px` sobre contraste ≥ `3:1`.",
+      "Do preservar la regla `1.5px solid #d37f7f` en cabeceras de tabla y bordes activos para sostener la presencia de la paleta en todas las vistas."
+    ],
+    "donts": [
+      "Don't agregar subtítulos obvios ni párrafos explicativos debajo de encabezados claros como `Productos`, `Clientes`, `Inventario` o `Configuración`.",
+      "Don't usar emojis como sistema de iconos ni colores neón fuera de la paleta cálida.",
+      "Don't anidar tablas con borde exterior dentro de tarjetas ya bordeadas ni combinar borde `1px` con sombra difusa en superficies estáticas.",
+      "Don't repetir el mismo título de vista en la barra superior y en el encabezado principal del módulo."
+    ]
+  }
+}
