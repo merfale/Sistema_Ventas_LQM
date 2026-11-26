@@ -37,43 +37,43 @@
 }
 
 :root {
-    /* Paleta exacta del usuario */
-    --color-blush: #f8bfb8;
-    --color-rose: #d37f7f;
-    --color-russet: #a1493f;
-    --color-caramel: #b5824b;
-    --color-ochre: #cc8f3f;
+    /* Paleta rosa pastel */
+    --color-blush: #f9c6d4;
+    --color-rose: #e58ea7;
+    --color-russet: #b84a6a;
+    --color-caramel: #c88d7c;
+    --color-ochre: #d89b6c;
 
     /* Superficies y tintas derivadas armónicas */
-    --color-bg: #faf6f4;
+    --color-bg: #fff8fa;
     --color-sheet: #ffffff;
-    --color-sidebar: #f5e9e6;
-    --color-sidebar-border: #e8d4cf;
-    --color-sidebar-hover: #eed8d3;
-    --color-subtle: #fcf7f5;
-    --color-blush-soft: #fdebe8;
-    --color-caramel-soft: #f9f1e7;
-    --color-ochre-soft: #fcf3e3;
+    --color-sidebar: #fdeef3;
+    --color-sidebar-border: #f5d6e0;
+    --color-sidebar-hover: #fadce6;
+    --color-subtle: #fff4f7;
+    --color-blush-soft: #fde8ef;
+    --color-caramel-soft: #fdf0ec;
+    --color-ochre-soft: #fef4eb;
 
-    --color-border: #ead9d5;
-    --color-border-strong: #dec3bd;
+    --color-border: #f4dce4;
+    --color-border-strong: #eabecb;
 
-    --color-ink: #2a1816;
-    --color-ink-soft: #6b4c48;
-    --color-ink-muted: #7d5852;
+    --color-ink: #311a22;
+    --color-ink-soft: #6e4855;
+    --color-ink-muted: #8a6270;
 
-    --color-russet-hover: #883a31;
-    --color-russet-active: #702e27;
-    --color-caramel-ink: #724e26;
-    --color-ochre-ink: #7a5019;
+    --color-russet-hover: #a03b58;
+    --color-russet-active: #872e48;
+    --color-caramel-ink: #82493a;
+    --color-ochre-ink: #825229;
 
-    --color-ok-ink: #2d5a3c;
-    --color-ok-bg: #eef7f0;
-    --color-ok-border: #c5e1cc;
+    --color-ok-ink: #2a5c3f;
+    --color-ok-bg: #edf8f1;
+    --color-ok-border: #bfe3cc;
 
-    --color-danger-ink: #8f2d24;
-    --color-danger-bg: #fceceb;
-    --color-danger-border: #f0c2bd;
+    --color-danger-ink: #9c2b43;
+    --color-danger-bg: #fdecef;
+    --color-danger-border: #f3bcc7;
 
     --font-sans: 'Archivo', system-ui, -apple-system, sans-serif;
     --font-mono: 'Chivo Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
@@ -89,8 +89,8 @@
     --radius-lg: 14px;
     --radius-pill: 999px;
 
-    --shadow-modal: 0 20px 44px -12px rgba(43, 24, 22, 0.24), 0 4px 14px -2px rgba(43, 24, 22, 0.1);
-    --shadow-toast: 0 12px 28px -6px rgba(43, 24, 22, 0.25);
+    --shadow-modal: 0 20px 44px -12px rgba(49, 26, 34, 0.22), 0 4px 14px -2px rgba(49, 26, 34, 0.08);
+    --shadow-toast: 0 12px 28px -6px rgba(49, 26, 34, 0.24);
 
     --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
     --duration: 180ms;
@@ -549,7 +549,7 @@ select {
 }
 
 .btn-caramelo:hover:not(:disabled) {
-    background: #f2e2cd;
+    background: #fae2dc;
     border-color: var(--color-caramel-ink);
 }
 
@@ -585,7 +585,7 @@ button:disabled {
 .btn-editar {
     background: var(--color-ochre-soft);
     color: var(--color-ochre-ink);
-    border: 1px solid #ecd3aa;
+    border: 1px solid #f0cfb8;
 }
 
 .btn-editar:hover:not(:disabled) {
@@ -802,7 +802,7 @@ tbody tr:hover {
     padding: 2px 9px;
     border-radius: var(--radius-pill);
     background: var(--color-caramel-soft);
-    border: 1px solid #ead6bc;
+    border: 1px solid #f0d2ca;
     color: var(--color-caramel-ink);
     font-size: 0.75rem;
     font-weight: 600;
@@ -840,7 +840,7 @@ tbody tr:hover {
 
 .pastilla-bajo {
     background: var(--color-ochre-soft);
-    border: 1px solid #edd2a4;
+    border: 1px solid #f0cfb8;
     color: var(--color-ochre-ink);
 }
 
@@ -908,7 +908,7 @@ tbody tr:hover {
 .pos-input-buscar:focus {
     outline: none;
     border-color: var(--color-rose);
-    box-shadow: 0 0 0 3px rgba(211, 127, 127, 0.22);
+    box-shadow: 0 0 0 3px rgba(229, 142, 167, 0.26);
 }
 
 /* ==========================================
@@ -1192,7 +1192,7 @@ table.tabla-kardex {
     z-index: 1000;
     inset: 0;
     padding: 16px;
-    background-color: rgba(43, 24, 22, 0.48);
+    background-color: rgba(49, 26, 34, 0.44);
     backdrop-filter: blur(2px);
     justify-content: center;
     align-items: center;
