@@ -1,4 +1,24 @@
 services:
+  db_local:
+    image: postgres:15-alpine
+    container_name: postgres_miguelito_local
+    environment:
+      POSTGRES_USER: billy-serrucho
+      POSTGRES_PASSWORD: BZCFTBjrFsT3q1p8TNkc
+      POSTGRES_DB: panaderia-miguelito-db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata_local:/var/lib/postgresql/data
+      - ./backend-java/src/main/resources/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+      - ./seed.sql:/docker-entrypoint-initdb.d/02-seed.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U billy-serrucho -d panaderia-miguelito-db"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+
   backend-java:
     build:
       context: ./backend-java
@@ -6,9 +26,12 @@ services:
     expose:
       - "8080"
     environment:
-      SPRING_DATASOURCE_URL: ${SPRING_DATASOURCE_URL:-jdbc:postgresql://149.56.97.211:5461/panaderia-miguelito-db}
-      SPRING_DATASOURCE_USERNAME: ${SPRING_DATASOURCE_USERNAME:-billy-serrucho}
-      SPRING_DATASOURCE_PASSWORD: ${SPRING_DATASOURCE_PASSWORD:-BZCFTBjrFsT3q1p8TNkc}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://db_local:5432/panaderia-miguelito-db
+      SPRING_DATASOURCE_USERNAME: billy-serrucho
+      SPRING_DATASOURCE_PASSWORD: BZCFTBjrFsT3q1p8TNkc
+    depends_on:
+      db_local:
+        condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -qO- http://localhost:8080/ >/dev/null 2>&1 || exit 1"]
       interval: 10s
@@ -39,6 +62,22 @@ services:
       start_period: 10s
     restart: unless-stopped
 
+  backend-lqm:
+    build: ./backend-lqm
+    container_name: miguelito_lqm
+    environment:
+      DB_HOST: db_local
+      DB_PORT: 5432
+      DB_NAME: panaderia-miguelito-db
+      DB_USER: billy-serrucho
+      DB_PASSWORD: BZCFTBjrFsT3q1p8TNkc
+    ports:
+      - "8000:8000"
+    depends_on:
+      db_local:
+        condition: service_healthy
+    restart: unless-stopped
+
   frontend:
     image: nginx:alpine
     expose:
@@ -52,3 +91,6 @@ services:
       backend-js:
         condition: service_healthy
     restart: unless-stopped
+
+volumes:
+  pgdata_local:

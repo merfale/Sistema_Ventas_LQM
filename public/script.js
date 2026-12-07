@@ -143,6 +143,7 @@ function navegarA(destino, actualizarHash = true) {
 
     if (destinoValido === '#inicio') {
         cargarResumenInicio();
+        cargarAnaliticaLQM();
     } else if (destinoValido === '#productos') {
         cargarProductos();
         cargarCategoriasSelect();
@@ -1744,3 +1745,50 @@ cargarConfiguracionNegocio().finally(() => {
     cargarCategoriasSelect();
     navegarA(window.location.hash || '#inicio', false);
 });
+
+async function cargarAnaliticaLQM() {
+    const tbody = document.getElementById('tabla-lqm');
+    if (!tbody) return;
+
+    try {
+        const res = await fetch('/api/lqm/predicciones');
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+
+        const data = await res.json();
+        const lista = Array.isArray(data) ? data : (data.analisis || []);
+
+        if (lista.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6">Sin datos suficientes en Kardex para proyectar.</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = lista.map(item => {
+            const nombre = item.producto || 'Producto';
+            const stockActual = item.stockActual ?? 0;
+            const demandaManana = item.demandaProyectadaManana ?? 0;
+            const stockMin = item.stockMinimoDinamico ?? 0;
+            const sugerencia = item.sugerenciaProduccion ?? 0;
+            const margen = item.margenBrutoPorcentaje ?? 0;
+
+            const badgeSugerencia = sugerencia > 0 || item.alerta === 'REABASTECER'
+                ? `<span style="color:#b91c1c; font-weight:bold;">${sugerencia > 0 ? `+${Math.ceil(sugerencia)} unds` : 'Reabastecer'}</span>`
+                : `<span style="color:#15803d; font-weight:bold;">Óptimo (0)</span>`;
+
+            const colorMargen = margen < 0 ? 'color:#b91c1c; font-weight:bold;' : 'color:#15803d;';
+
+            return `
+                <tr>
+                    <td><strong>${nombre}</strong></td>
+                    <td>${stockActual} unds</td>
+                    <td>${Number(demandaManana).toFixed(0)} unds</td>
+                    <td>${Math.ceil(stockMin)} unds</td>
+                    <td>${badgeSugerencia}</td>
+                    <td style="${colorMargen}">${Number(margen).toFixed(2)}%</td>
+                </tr>
+            `;
+        }).join('');
+    } catch (error) {
+        console.error('Error al cargar analítica LQM:', error);
+        tbody.innerHTML = `<tr><td colspan="6" style="color:#b91c1c;">No se pudo conectar con el servicio LQM (${error.message}).</td></tr>`;
+    }
+}
